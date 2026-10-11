@@ -378,6 +378,9 @@ UUID - it is a transfer between your own machines, not a publication. The
 [privacy notes](#privacy) above say what is stored, and the `export`/`import`
 rows under [Commands](#commands) say how an archive moves.
 
+For a command-by-command walkthrough that turns each call off and says what each
+step proves, see [docs/OFFLINE.md](https://github.com/MMALI3287/vibewatt/blob/master/docs/OFFLINE.md).
+
 ## Caveats
 
 - **Codex and Antigravity costs are API-equivalent estimates; Copilot uses the
