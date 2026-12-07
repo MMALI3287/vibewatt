@@ -482,6 +482,12 @@ correctness gaps. Coverage and bounds: `docs/ANALYSIS.md`.
 **Do:** 7.3, 7.5, 7.8, 7.12, 7.13.
 **Gate:** Wrapped snapshot test; alert fires once not per sample; AI summary makes no network call when disabled; dashboard renders with the status fetch stubbed to fail.
 
+Project brief feedback correction (#154): removed the panel-wide copied/error
+flags because they survived project and brief changes. Copy feedback now belongs
+to the displayed brief, resets on preparation, and cannot be changed by an older
+brief's delayed clipboard completion. Previous text is hidden during preparation
+and after preparation errors; the selectable textarea fallback is retained.
+
 ### Phase 6.5: Audit fixes and spec corrections (added 2026-09-22)
 **Why:** the phase 1-6 audit of 2026-09-22 (report removed in Phase 11) found 128 issues:
 1 critical, 6 high, 55 medium, 50 low, 16 info. The worst ones change headline
@@ -1581,6 +1587,34 @@ The changes below prepare the repository for outside contributors.
   purges them. A bundle of every ref and a mirror of the old remote were kept
   outside the repository. None of the replaced strings granted access to
   anything.
+
+CI cost correction (2026-11-01, Codex).
+
+- October billing usage attributes 884 Linux minutes, 938 Windows minutes and
+  331 macOS minutes to vibewatt. Current repository visibility does not explain
+  that historical usage. Source: GitHub billing usage API for October 2026.
+- Removed the separate `changes` and result-aggregation runner jobs. Why:
+  classification and the required `ci-ok` check can share one Linux runner.
+- Removed automatic Windows, macOS and Python 3.12 through 3.14 matrix runs
+  from ordinary pushes and PRs. Why: those checks repeated for frontend and
+  documentation changes. They remain mandatory before tag publishing through
+  reusable CI and available through manual `full` dispatch.
+- Removed dependency-floor tests from every `master` push. Why: floors only
+  change with Python dependency files. Full release verification retains them.
+- Removed unconditional frontend builds, npm audits and package gates from
+  unrelated changes. Why: changed-file scopes can select their inputs. Runtime
+  backend changes still run browser tests. Unknown inputs or missing Git
+  comparisons select all Linux checks. `docs/PLAN.md` retains its Python gate.
+- Removed duplicate Windows frontend builds and release artifact rebuilds.
+  Why: both can use the exact wheel and sdist already checked on Linux.
+- Draft PRs wait for review readiness. Compatibility matrices wait for Linux
+  success and stop sibling jobs on failure. Browser tests use two workers.
+  CI artifact retention is one day; publish artifacts stay three days.
+- Kept the weekly pricing-drift check. Recent runs took 13 to 15 seconds and
+  rate freshness still matters. Its removal would save little compute.
+- Fixed the existing dependency-floor packaging failure instead of dropping
+  its test. Older Starlette URL objects re-encode backslashes. The traversal
+  guard now reads the decoded ASGI path so the floor gate still rejects them.
 
 Launch preparation (2026-10-06, Claude Code).
 

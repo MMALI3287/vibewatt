@@ -42,11 +42,9 @@ the frontend with `cd web && npm run dev` next to it.
 ## Try the dashboard with synthetic data
 
 No agent account, subscription, credentials or personal logs are needed for this
-route. Use a clean checkout and a shell without personal `VIBEWATT_CONFIG`,
-`CCBURN_CONFIG`, `CODEX_HOME`, `VIBEWATT_VSCODE_USER_DIRS`,
-`VIBEWATT_COPILOT_CACHE` or `ANTIGRAVITY_DATA_DIR` overrides: the current demo
-isolation helper does not clear those inherited variables. After the setup above,
-run these commands from the repository root:
+route. The demo redirects inherited configuration and provider paths into its
+temporary directory and runs there to avoid loading project-local configuration.
+After the setup above, run these commands from the repository root:
 
 ```bash
 cd web
@@ -141,13 +139,30 @@ an independently measured local result.
 ## Reporting problems
 
 Open an issue with the output of `vibewatt doctor`, your OS and what you expected
-to see. `--mask-projects` hides project names if you share a screenshot. Never
-paste your `~/.claude/.credentials.json` or an API key.
+to see. Run `vibewatt --version` in the same environment as the failing command
+and include its output. `--mask-projects` hides project names if you share a
+screenshot. Never paste your `~/.claude/.credentials.json`, an API key or raw logs.
 
 ## License
 
 By contributing you agree that your contribution is licensed under the
 [MIT License](LICENSE).
+
+## CI cost policy
+
+Routine PRs and pushes to `master` use one Linux job named `ci-ok`.
+Changed files select the checks. Documentation skips dependency setup;
+`docs/PLAN.md` still runs Python tests because a contract test reads it.
+Frontend changes run the build, unit tests and browser suite. Runtime backend
+changes also run browser tests. Dependency floors run when Python dependencies
+change. npm audit runs when frontend dependencies change. Unknown inputs run
+every Linux check. A missing Git comparison also runs every Linux check.
+
+Draft PRs wait for `ready_for_review`. New commits cancel older runs for that
+PR. Windows, macOS and Python 3.12 through 3.14 run before a version tag can
+publish. They can also be requested through CI's `full` dispatch input.
+Compatibility jobs wait for Linux to pass. The Windows wheel gate uses the
+same artifacts Linux checked instead of rebuilding the frontend.
 
 ## Release verification
 
