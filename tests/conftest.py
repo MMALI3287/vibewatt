@@ -115,9 +115,22 @@ def _ensure_local_network_address(address, nodeid, family=None):
     )
 
 
-def _guard_resolver(resolver, nodeid):
+def _is_numeric_wildcard(host):
+    if isinstance(host, bytes):
+        host = host.decode("ascii", errors="replace")
+    if not isinstance(host, str):
+        return False
+    try:
+        return ipaddress.ip_address(host).is_unspecified
+    except ValueError:
+        return False
+
+
+def _guard_resolver(resolver, nodeid, allow_wildcard=False):
     def checked(host, *args, **kwargs):
-        if host is not None:
+        # "::" and "0.0.0.0" are bind addresses: resolving the literal sends
+        # nothing, and connect/sendto still reject them as destinations.
+        if host is not None and not (allow_wildcard and _is_numeric_wildcard(host)):
             _ensure_local_network_address(host, nodeid)
         return resolver(host, *args, **kwargs)
 
@@ -150,5 +163,9 @@ def forbid_external_network(monkeypatch, request):
     monkeypatch.setattr(socket.socket, "sendto", checked_sendto)
     for name in ("getaddrinfo", "gethostbyname", "gethostbyname_ex", "gethostbyaddr"):
         monkeypatch.setattr(
-            socket, name, _guard_resolver(getattr(socket, name), nodeid)
+            socket,
+            name,
+            _guard_resolver(
+                getattr(socket, name), nodeid, allow_wildcard=name == "getaddrinfo"
+            ),
         )
