@@ -47,9 +47,7 @@ def test_partial_write_failure_keeps_old_report_and_removes_temporary(
     assert sorted(p.name for p in tmp_path.iterdir()) == ["report.json"]
 
 
-def test_replace_failure_keeps_old_report_and_removes_temporary(
-    tmp_path, monkeypatch
-):
+def test_replace_failure_keeps_old_report_and_removes_temporary(tmp_path, monkeypatch):
     destination = tmp_path / "report.csv"
     destination.write_bytes(b"original CSV")
 
@@ -97,8 +95,7 @@ def test_report_commands_keep_previous_file_on_replace_failure(
 
     monkeypatch.setattr(os, "replace", denied_replace)
     assert (
-        cli.main([command, "--offline", "--tz", "utc", "--out", str(destination)])
-        == 2
+        cli.main([command, "--offline", "--tz", "utc", "--out", str(destination)]) == 2
     )
     output = capsys.readouterr()
     assert not output.out
@@ -130,7 +127,8 @@ def test_symlink_destination_is_replaced_without_following_target(tmp_path):
     assert not destination.is_symlink()
     assert referent.read_text(encoding="utf-8") == "previous referent"
     assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "linked-report.txt", "referent.txt"
+        "linked-report.txt",
+        "referent.txt",
     ]
 
 
