@@ -145,3 +145,42 @@ def test_missing_af_unix_keeps_local_resolver_stub(monkeypatch, host):
 @pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="Unix sockets unavailable")
 def test_unix_family_is_still_permitted():
     _ensure_local_network_address("/tmp/synthetic-test.sock", "unix", socket.AF_UNIX)
+
+
+@pytest.mark.parametrize("host", ["::", "0.0.0.0"])
+def test_numeric_wildcard_resolves_for_local_listener_binding(host):
+    calls = []
+
+    def resolver(*resolver_args):
+        calls.append(resolver_args)
+        return []
+
+    nodeid = "tests/test_network_guard.py::wildcard"
+    guarded = _guard_resolver(resolver, nodeid, allow_wildcard=True)
+    assert guarded(host, 0) == []
+    assert calls == [(host, 0)]
+    with pytest.raises(AssertionError, match="external network blocked"):
+        guarded("example.invalid", 0)
+    with pytest.raises(AssertionError, match="external network blocked"):
+        guarded("203.0.113.9", 0)
+    assert calls == [(host, 0)]
+
+
+@pytest.mark.parametrize("host", ["::", "0.0.0.0"])
+def test_numeric_wildcard_stays_blocked_outside_getaddrinfo(host):
+    def resolver(*resolver_args):
+        raise AssertionError("resolver must not run")
+
+    guarded = _guard_resolver(resolver, "tests/test_network_guard.py::wildcard")
+    with pytest.raises(AssertionError, match="external network blocked"):
+        guarded(host)
+    with pytest.raises(AssertionError, match="external network blocked"):
+        socket.gethostbyname(host)
+    with pytest.raises(AssertionError, match="external network blocked"):
+        _ensure_local_network_address((host, 443), "nodeid", socket.AF_INET)
+
+
+def test_installed_getaddrinfo_permits_the_wildcard_bind_lookup():
+    assert socket.getaddrinfo(
+        "0.0.0.0", 0, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE
+    )
