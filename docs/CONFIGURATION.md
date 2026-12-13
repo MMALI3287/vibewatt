@@ -134,6 +134,36 @@ Command-specific details:
   log sync and pricing refresh. `statusline_chain` is a separate optional key
   used by `statusline`; it is not a built-in default or a CLI flag.
 
+## Worked example: which report day gets a response?
+
+Suppose these settings apply after [configuration precedence](#precedence-per-top-level-key):
+
+```json
+{"timezone": "America/New_York", "day_start_hour": 4}
+```
+
+The `Z` in each synthetic response timestamp means UTC. Vibewatt converts that
+instant to New York time, then uses 04:00 instead of midnight to start the
+report day. A response before 04:00 counts toward the previous date. The
+shift changes the report date, not the clock time shown for the response.
+
+| Response timestamp (UTC) | New York clock | Report date |
+| --- | --- | --- |
+| `2026-03-07T09:00:00Z` | 04:00:00 EST | 2026-03-07 |
+| `2026-03-08T07:59:59Z` | 03:59:59 EDT | 2026-03-07 |
+| `2026-03-08T08:00:00Z` | 04:00:00 EDT | 2026-03-08 |
+| `2026-03-08T08:00:01Z` | 04:00:01 EDT | 2026-03-08 |
+
+Daylight saving time starts on March 8. New York skips from 01:59:59 to
+03:00:00, so the 04:00 boundary moves from 09:00 to 08:00 UTC. The March 7
+report day lasts only 23 hours.
+
+The dashboard uses the current report date, not the browser's calendar date.
+At 03:59:59 in the example, **Today** selects March 7 and **Last 7 days**
+ends on March 7. At 04:00, both use March 8 instead.
+
+If you change either setting, see the [snapshot guidance for `resync_required`](AGENT-JSON.md).
+
 ## Worked example: a read-only project resume brief
 
 The dashboard's **Project resume brief** panel uses `project_paths` to find a
