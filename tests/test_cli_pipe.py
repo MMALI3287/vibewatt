@@ -214,12 +214,17 @@ def test_file_broken_pipe_keeps_output_error(monkeypatch, tmp_path, capsys):
     def fail(*args, **kwargs):
         raise BrokenPipeError("synthetic file pipe")
 
-    monkeypatch.setattr(Path, "write_text", fail)
+    # status --out writes through the atomic helper, so the failure has to be
+    # injected at os.write; Path.write_text is no longer on that path.
+    out_dir = tmp_path / "snapshot-output"
+    out_dir.mkdir()
+    monkeypatch.setattr(os, "write", fail)
     assert (
-        cli.main(["status", "--json", "--tz", "utc", "--out", str(tmp_path / "out")])
+        cli.main(["status", "--json", "--tz", "utc", "--out", str(out_dir / "out")])
         == 2
     )
     assert '"code": "output_failed"' in capsys.readouterr().out
+    assert list(out_dir.iterdir()) == []
 
 
 @pytest.mark.parametrize("failure", ["date", "store"])
