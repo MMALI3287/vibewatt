@@ -66,3 +66,75 @@ generation use normal CLI errors on stderr; those errors are not a JSON
 snapshot. Consumers should check both exit status and whether stdout contains a
 valid versioned object. Additive fields may appear within version 1; consumers
 should ignore fields they do not recognize.
+
+## Consuming it from a script
+
+Only exit 2 can arrive without a JSON object: argument and configuration errors
+print to stderr. `generated_at` is when the snapshot was made, while
+`usage.as_of` (and `quota.fetched_at`) say how fresh the data is. A cost of `0`
+next to an entry in `usage.report.unknown_models` is not "free" - it is unknown,
+so treat the total as incomplete. Read fields with `.get()` so an additive field
+never breaks you.
+
+```python
+"""Read `vibewatt status --json` / `quota --json` without trusting stdout blindly."""
+import json
+import subprocess
+
+
+def parse(returncode: int, stdout: str, stderr: str) -> dict:
+    """The schema v1 snapshot, or SystemExit with the CLI's own message."""
+    try:
+        payload = json.loads(stdout)
+    except json.JSONDecodeError:
+        payload = None
+    if not isinstance(payload, dict):
+        # Exit 2 may be a plain CLI error (bad arguments, invalid config) with no JSON.
+        raise SystemExit(
+            f"vibewatt failed ({returncode}): {stderr.strip() or stdout.strip() or 'no output'}"
+        )
+    if payload.get("schema_version") != 1:
+        raise SystemExit(f"unsupported snapshot schema: {payload.get('schema_version')!r}")
+    return payload
+
+
+def snapshot(*args: str) -> dict:
+    result = subprocess.run(
+        ["vibewatt", *args, "--json"], capture_output=True, text=True, check=False
+    )
+    return parse(result.returncode, result.stdout, result.stderr)
+
+
+def describe(payload: dict) -> None:
+    state = payload.get("state", "error")
+    print(f"{payload.get('command')}: {state}")
+    if state == "error":
+        error = payload.get("error") or {}
+        print(f"  {error.get('code', 'unknown')}: {error.get('message', 'no message')}")
+        return
+
+    usage = payload.get("usage")
+    if usage:
+        # Snapshot time (generated_at) is not data freshness (as_of).
+        print(f"  usage {usage.get('state')} as of {usage.get('as_of') or 'never synced'}")
+        report = usage.get("report") or {}
+        unknown = report.get("unknown_models") or []
+        cost = (report.get("total") or {}).get("cost")
+        print(f"  cost: {'incomplete, ' + str(len(unknown)) + ' unpriced models' if unknown else cost}")
+
+    quota = payload.get("quota") or {}
+    # A retained sample, not a fetch made now: check its time before trusting it.
+    print(f"  quota {quota.get('state')} ({quota.get('reason') or 'ok'}), sample {quota.get('fetched_at') or 'none'}")
+    for window in quota.get("windows") or []:
+        print(f"  {window.get('label')}: {window.get('utilization_percent')}% (resets {window.get('resets_at')})")
+
+    if state != "available":
+        print("  partial or unavailable: read the fields, do not assume zero usage")
+
+
+for command in ("status", "quota"):
+    describe(snapshot(command))
+```
+
+With `--out`, the snapshot is written to the file and nothing is printed on
+success; the `output_failed` JSON on stdout (exit 2) is the exception.
