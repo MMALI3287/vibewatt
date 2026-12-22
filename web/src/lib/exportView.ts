@@ -3,7 +3,12 @@ import { toCanvas } from "html-to-image";
 export interface ExportOptions {
   projects: string[] | undefined;
   includeProjectNames: boolean;
+  /** False once the route, filters or account changed since the export started. */
+  stillCurrent?: () => boolean;
 }
+
+/** Shown when the view changed between the export click and the capture. */
+export const STALE_EXPORT = "The view changed while the export was prepared. Nothing was downloaded; try again.";
 
 const MAX_DIMENSION = 16_384;
 const MAX_PIXELS = 32_000_000;
@@ -101,6 +106,8 @@ export function createExportView(app: HTMLElement, options: ExportOptions) {
 
 export async function exportDashboardPng(app: HTMLElement, options: ExportOptions): Promise<Blob> {
   await document.fonts?.ready;
+  // Fonts can take a while too; re-check before the snapshot is fixed.
+  if (options.stillCurrent && !options.stillCurrent()) throw new Error(STALE_EXPORT);
   const capture = createExportView(app, options);
   try {
     // Widen only when a table or calendar needs it; overflow must never disappear into the PNG edge.
