@@ -28,6 +28,30 @@ uvx vibewatt doctor       # what it can and cannot see on this machine
 To keep it: `uv tool install vibewatt` (or `pipx install vibewatt`). The first run
 reads your logs into a local SQLite store. Later runs only read what changed.
 
+### Upgrading
+
+```bash
+uv tool upgrade vibewatt   # for `uv tool install vibewatt`
+pipx upgrade vibewatt      # for `pipx install vibewatt`
+```
+
+`uvx vibewatt` is a one-off run, not an installation: uvx caches the environment
+and does not upgrade it for you, so a cached copy can stay on an older version.
+Ask for a fresh look with `uvx --refresh vibewatt ...`, or clear the cache with
+`uv cache clean vibewatt`. `upgrade` only applies to a persistent install.
+
+Check the version in the environment you actually use, since a one-off and an
+installed `vibewatt` can differ:
+
+```bash
+vibewatt --version
+```
+
+Your local store stays where it is: an older database is migrated when the new
+version opens it (a pre-migration backup is written first). Release notes:
+[CHANGELOG.md](https://github.com/MMALI3287/vibewatt/blob/master/CHANGELOG.md).
+Python 3.11 or newer is still required.
+
 ## Run the dashboard without opening a browser
 
 For a terminal or remote session, start the normal dashboard without automatic
