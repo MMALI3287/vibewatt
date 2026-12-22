@@ -66,12 +66,15 @@ test("skip link, one heatmap tab stop, arrow keys and per-route titles", async (
   await expect(page.locator("#main")).toBeFocused();
   const cells = page.getByRole("gridcell");
   await expect(cells.nth(1)).toBeVisible();
+  await expect(page.getByText("Left and Right move a week", { exact: false })).toBeVisible();
   await expect(page.locator('[role="gridcell"][tabindex="0"]')).toHaveCount(1);
   await page.locator('[role="gridcell"][tabindex="0"]').focus();
   const before = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
   await page.keyboard.press("ArrowUp");
   const after = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
   expect(after).not.toBe(before);
+  await page.keyboard.press("End");
+  await expect(cells.last()).toBeFocused();
   for (const [path, title] of [["/sessions", "Sessions"], ["/analysis", "Analysis"], ["/wrapped", "Wrapped"], ["/models", "Models"]]) {
     await page.goto(path);
     await expect(page).toHaveTitle(`${title} · vibewatt`);
