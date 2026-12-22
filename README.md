@@ -146,6 +146,24 @@ allowance, whichever surface spent it. Codex and Copilot plan readings show in
 their own meters and never mix with Claude's. Everything else is labelled with what it
 covers. Anything vibewatt cannot see, it says so rather than reporting zero.
 
+### Accounts on this machine
+
+The account selector in the header separates local evidence; it is not a login.
+vibewatt reads the account the tools on this machine are already signed in with
+(Claude Code's OAuth account, or Codex's account id) and labels its data with that
+UUID, for example `3f2a6c1e-9b7d-4e2a-8c5f-1a2b3c4d5e6f`. When no signed-in
+identity can be read, the account is **Unknown account**.
+
+Choosing an entry only changes which account's data the dashboard asks for. It
+does not sign you in, change the identity on disk, or move history: every stored
+row keeps the account and machine that recorded it, so switching back shows the
+same figures, and a later login does not reattribute earlier evidence. The
+choice is kept in this browser's storage; if storage is blocked, it works for
+the current tab only and a notice says it lasts until reload.
+
+The selector lists accounts with local data, not everything a plan covers. See
+[what it covers](#what-it-covers) for the retained local rules.
+
 ## Features
 
 - **Dashboard:** hero figures, plan meters with pace and a projected range at
