@@ -93,6 +93,23 @@ Tests never read your real `~/.claude` and never touch the network. If you chang
 the API, run `npm run gen:api` in `web/` and commit `web/openapi.json` and
 `web/src/api/schema.d.ts`; a test fails when they drift.
 
+### Focused test commands
+
+These narrow a run while you work; they are not a replacement for the full gates above before a PR.
+
+| If you change | Related tests | Focused run (from the repo root) |
+|---|---|---|
+| CLI output, flags, pipes | [test_agent_cli.py](tests/test_agent_cli.py), [test_cli_pipe.py](tests/test_cli_pipe.py), [test_terminal.py](tests/test_terminal.py) | `uv run pytest tests/test_agent_cli.py tests/test_cli_pipe.py tests/test_terminal.py -q` |
+| Pricing, cost, dates | [test_dated_pricing.py](tests/test_dated_pricing.py), [test_codex_pricing.py](tests/test_codex_pricing.py), [test_pricing_completeness.py](tests/test_pricing_completeness.py), [test_repricing.py](tests/test_repricing.py), [test_parser_pricing_tz.py](tests/test_parser_pricing_tz.py) | `uv run pytest tests/test_dated_pricing.py tests/test_codex_pricing.py tests/test_pricing_completeness.py tests/test_repricing.py tests/test_parser_pricing_tz.py -q` |
+| Ingestion and dedup | [test_ingest.py](tests/test_ingest.py), [test_dedup_store.py](tests/test_dedup_store.py), [test_dedup_geo.py](tests/test_dedup_geo.py), [test_codex_ingest.py](tests/test_codex_ingest.py), [test_copilot.py](tests/test_copilot.py), [test_antigravity.py](tests/test_antigravity.py) | `uv run pytest tests/test_ingest.py tests/test_dedup_store.py tests/test_dedup_geo.py tests/test_codex_ingest.py tests/test_copilot.py tests/test_antigravity.py -q` |
+| Store, export/import | [test_store.py](tests/test_store.py), [test_transfer.py](tests/test_transfer.py) | `uv run pytest tests/test_store.py tests/test_transfer.py -q` |
+| API and dashboard data | [test_api.py](tests/test_api.py), [test_analysis_api.py](tests/test_analysis_api.py), [test_dashboard_metadata.py](tests/test_dashboard_metadata.py), [test_mutation_guards.py](tests/test_mutation_guards.py), [test_security_api.py](tests/test_security_api.py) | `uv run pytest tests/test_api.py tests/test_analysis_api.py tests/test_dashboard_metadata.py tests/test_mutation_guards.py tests/test_security_api.py -q` |
+| Analysis, alerts, Wrapped | [test_analysis.py](tests/test_analysis.py), [test_analysis_wrapped.py](tests/test_analysis_wrapped.py), [test_alerts.py](tests/test_alerts.py), [test_phase6_services.py](tests/test_phase6_services.py), [test_wrapped.py](tests/test_wrapped.py) | `uv run pytest tests/test_analysis.py tests/test_analysis_wrapped.py tests/test_alerts.py tests/test_phase6_services.py tests/test_wrapped.py -q` |
+| Frontend code | `web/src/**/*.test.tsx` | `cd web && npm run test` |
+| One browser flow | [core-views.spec.ts](web/e2e/core-views.spec.ts), [design.spec.ts](web/e2e/design.spec.ts), [phase6.spec.ts](web/e2e/phase6.spec.ts), and the rest of [web/e2e](web/e2e) | `cd web && npx playwright test e2e/core-views.spec.ts` |
+
+The tests build on the synthetic fixtures in `tests/fixtures/`, never on your real logs, and they make no network calls (see [provider fixtures](docs/PROVIDER-FIXTURES.md) before adding one).
+
 ### Supported Python compatibility gate
 
 The required Linux baseline remains Python 3.11. CI additionally runs the
