@@ -112,6 +112,14 @@ h1 { margin: 0; font-size: 24px; }
 .session-dialog { width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; background: var(--s0); color: var(--tp); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; }
 .session-dialog::backdrop { background: var(--backdrop); }
 .session-dialog h2 { overflow-wrap: anywhere; }
+.shortcuts-dialog { width: min(420px, calc(100vw - 32px)); background: var(--s0); color: var(--tp); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; }
+.shortcuts-dialog::backdrop { background: var(--backdrop); }
+.shortcuts-dialog h2 { margin: 0 0 12px; font-size: 16px; }
+.shortcuts-dialog dl { display: grid; gap: 8px; margin: 0 0 16px; }
+.shortcuts-dialog dl > div { display: flex; gap: 12px; align-items: baseline; }
+.shortcuts-dialog dt { min-width: 3em; }
+.shortcuts-dialog dd { margin: 0; color: var(--ts); }
+.shortcuts-dialog kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--s2); border: 1px solid var(--bd); border-radius: 4px; padding: 1px 5px; }
 .close-modal { display: block; margin-left: auto; }
 .session-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
 .session-facts dd { margin: 0; overflow-wrap: anywhere; }
