@@ -209,6 +209,10 @@ vibewatt import        merge a .vwx archive from another machine
 ```
 
 `status --json` and `quota --json` never sync logs or fetch network data.
+`--retained-only` does the same for `report`, `json` and `csv`: it reads the stored
+data without discovering or syncing logs. It is not an offline mode - pricing and
+quota keep their own switches (`--offline`, `--no-quota`) - and it refuses stored
+buckets made for another timezone or day start instead of rebucketing them.
 See [the versioned agent contract and exit codes](https://github.com/MMALI3287/vibewatt/blob/master/docs/AGENT-JSON.md).
 Open work and its prerequisites are in [docs/DEFERRED.md](https://github.com/MMALI3287/vibewatt/blob/master/docs/DEFERRED.md).
 
@@ -221,7 +225,7 @@ such as `head -n 5` closes, in which case its normal exit status is unchanged.
 Shared flags: `--source {all,claude,claude-code,cowork,codex,copilot,antigravity}`, `--since YYYY-MM-DD|7d|2w|this-month|last-month`, `--days N`,
 `--tz Asia/Tokyo`, `--day-start-hour H`, `--weeks N`, `--session-hours N`,
 `--plan 20`, `--no-sidechains`, `--by-project`, `--mask-projects`, `--no-quota`,
-`--offline`, `--no-color`.
+`--offline`, `--retained-only`, `--no-color`.
 
 Set `FORCE_COLOR=1` to keep terminal colours when piping output, for example
 `FORCE_COLOR=1 vibewatt | less -R`. A non-empty `NO_COLOR` or `--no-color` still

@@ -531,6 +531,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--offline", action="store_true", help="never fetch pricing")
     p.add_argument(
+        "--retained-only",
+        action="store_true",
+        help="report/json/csv: read stored data only; do not discover or sync logs",
+    )
+    p.add_argument(
         "--out", metavar="PATH", help="write csv/json here instead of stdout"
     )
     p.add_argument("--host", default="127.0.0.1", help="serve: bind address")
@@ -859,8 +864,24 @@ def _main(args, cfg) -> int:
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
 
+    # Retained-only refuses to read buckets made for another timezone or day
+    # start, instead of rebucketing them silently. Pricing and quota keep their
+    # own switches (--offline, --no-quota): this flag is not an offline mode.
+    if args.retained_only:
+        from . import store
+
+        with store.connect() as conn:
+            stored = conn.execute("SELECT value FROM meta WHERE key='sync_tz'").fetchone()
+            has_usage = conn.execute("SELECT 1 FROM turns LIMIT 1").fetchone()
+        if has_usage and stored and stored[0] != configmod.zone_id(tz):
+            raise SystemExit(
+                f"Stored usage was synced in {stored[0]}, not {configmod.zone_id(tz)}. "
+                "Run `vibewatt sync` with the requested timezone and day-start hour, "
+                "or pass the same --tz/--day-start-hour."
+            )
+
     report, q, quota_note, duplicates, files = build_report(
-        cfg, tz, source=args.source, date_from=cutoff, refresh=True
+        cfg, tz, source=args.source, date_from=cutoff, refresh=not args.retained_only
     )
 
     if args.command == "json":
