@@ -1,4 +1,6 @@
 import { toCanvas } from "html-to-image";
+import { getAccountPreference } from "./account";
+import { parseFilters, serializeFilters } from "./filters";
 
 export interface ExportOptions {
   projects: string[] | undefined;
@@ -7,6 +9,34 @@ export interface ExportOptions {
 
 const MAX_DIMENSION = 16_384;
 const MAX_PIXELS = 32_000_000;
+
+/**
+ * The CSV export for the dashboard URL's filters. The API takes the same
+ * query parameters as the views, plus `format`; the session search (`q`) is
+ * not an export filter and is left out.
+ */
+export function csvExportUrl(search: string): string {
+  const params = serializeFilters(parseFilters(new URLSearchParams(search)));
+  params.set("format", "csv");
+  return `/api/export?${params.toString()}`;
+}
+
+/** The download name for a view, e.g. `vibewatt-sessions.csv`. */
+export function exportFileName(pathname: string, extension: string): string {
+  return `vibewatt-${pathname.split("/").filter(Boolean)[0] || "overview"}.${extension}`;
+}
+
+/** Downloads the CSV behind the dashboard's current filters, for the selected account. */
+export async function exportDashboardCsv(search = window.location.search): Promise<Blob> {
+  const account = getAccountPreference().account;
+  const response = await fetch(csvExportUrl(search), {
+    headers: account ? { "X-Vibewatt-Account": account } : {},
+  });
+  if (!response.ok) {
+    throw new Error(`CSV export failed (${response.status}). Narrow the filters and try again.`);
+  }
+  return response.blob();
+}
 
 function maskProjects(element: HTMLElement, projects: string[]) {
   const names = [...new Set(projects.filter(Boolean))].sort();
