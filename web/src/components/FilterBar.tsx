@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getReportContext, getSessionFacets, getSummary } from "../api/client";
-import { DEFAULT_FILTERS, toSource, useFilters, type Metric } from "../lib/filters";
+import { DEFAULT_FILTERS, sourceLabel, toSource, useFilters, type Metric } from "../lib/filters";
 
 // Options come from the unfiltered summary so picking one value never hides the others.
 export function FilterBar() {
@@ -50,13 +50,13 @@ export function FilterBar() {
         />
       </label>
       <label>
-        Surface
+        Provider / surface
         <select name="source" value={filters.source} onChange={(e) => update({ source: toSource(e.target.value) })}>
-          <option value="all">All providers</option>
-          <option value="claude">All Claude surfaces</option>
+          <option value="all">{sourceLabel("all")}</option>
+          <option value="claude">{sourceLabel("claude")}</option>
           {withCurrent(sources, filters.source === "all" || filters.source === "claude" ? null : filters.source).map((s) => (
             <option key={s} value={s}>
-              {s}
+              {sourceLabel(s)}
             </option>
           ))}
         </select>
