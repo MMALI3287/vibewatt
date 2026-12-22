@@ -60,6 +60,43 @@ test("Wrapped year accepts a typed four-digit year", async ({ page }) => {
   await expect(page.getByText("No project usage this year.")).toBeVisible();
 });
 
+test("Wrapped year clears the override when emptied and keeps invalid drafts", async ({ page }) => {
+  // The server's report year, never the browser clock, decides the fallback.
+  const context = await (await page.request.get("/api/report-context")).json() as { today: string };
+  const currentYear = context.today.slice(0, 4);
+  await page.goto("/wrapped?year=2000&source=claude-code");
+  const input = page.getByLabel("Wrapped year");
+  await expect(input).toHaveValue("2000");
+
+  // An invalid number is never committed, so the draft survives.
+  await input.fill("12");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/year=2000/);
+  await expect(input).toHaveValue("12");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+
+  // Clearing commits on Enter: the year override goes, other filters stay.
+  await input.fill("");
+  await input.press("Enter");
+  await expect(page).not.toHaveURL(/year=/);
+  await expect(page).toHaveURL(/source=claude-code/);
+  await expect(page.getByRole("heading", { name: `${currentYear} Wrapped` })).toBeVisible();
+
+  // Blur commits a valid year.
+  await input.fill("2025");
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(page).toHaveURL(/year=2025/);
+
+  // A draft is not lost when back/forward changes the URL mid-edit.
+  await input.fill("2024");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/wrapped\?source=claude-code$/);
+  await expect(input).toHaveValue("2024");
+  await page.goForward();
+  await expect(page).toHaveURL(/year=2025/);
+  await expect(input).toHaveValue("2024");
+});
+
 test("Overview explains why numbers differ from Claude's Stats", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Why these numbers differ from Claude's Stats").click();
