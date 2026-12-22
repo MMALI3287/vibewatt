@@ -60,6 +60,35 @@ test("harvest detail retains API cost and reports context without invented turns
   await expect(dialog).toHaveCount(0);
 });
 
+test("session totals stay compact in the list and exact in the session facts", async ({ page }) => {
+  await page.route(/\/api\/sessions\/[^/?]+(\?.*)?$/, async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.tokens = 1234567890;
+    data.harvested = true;
+    await route.fulfill({ response, json: data });
+  });
+  await page.route(/\/api\/sessions(\?.*)?$/, async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data[0].tokens = 0;
+    data[1].tokens = 1234567890;
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/sessions");
+  const rows = page.getByRole("table", { name: "Session list" }).locator("tbody tr");
+  // The compact text is kept, and the exact integer is there for assistive tech.
+  await expect(rows.nth(0)).toContainText("(0 tokens)");
+  await expect(rows.nth(1)).toContainText("1.2B");
+  await expect(rows.nth(1)).toContainText("(1,234,567,890 tokens)");
+
+  // The expanded session fact shows it exactly, and a harvested session has no turns.
+  await rows.nth(1).getByRole("link").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1,234,567,890 exact");
+  await expect(dialog.getByRole("table", { name: "Session turns" })).toHaveCount(0);
+});
+
 test("cloud-only surface project and model are selectable", async ({ page }) => {
   await page.goto("/sessions");
   await page.locator('select[name="source"]').selectOption("web");

@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { getSession, getSessions, SESSION_PAGE_SIZE, type SessionDetail } from "../api/client";
 import { useFilters } from "../lib/filters";
-import { fmtCompact, fmtPct, fmtUsd } from "../lib/format";
+import { fmtCompact, fmtInt, fmtPct, fmtUsd } from "../lib/format";
 import { UsageSummary } from "../components/UsageSummary";
 import { DataTable } from "../components/DataTable";
 
@@ -60,7 +60,7 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
           <td>{row.surface ?? "Unknown"}{row.harvested ? " · harvested" : ""}</td>
           <td>{row.project ?? "Unknown"}</td><td>{row.model ?? "Unknown"}</td>
           <td>{row.started ?? "Unavailable"}</td><td>{duration(row.started, row.ended)}</td>
-          <td>{fmtCompact(row.tokens)}</td><td title={`${row.harvested ? "Cloud-reported" : "Estimated API-equivalent"} · stored as of ${row.provenance?.as_of ?? "unavailable"}`}>{fmtUsd(row.cost)}{row.unpriced_turns ? " + unpriced" : ""}</td>
+          <td>{fmtCompact(row.tokens)}<span className="visually-hidden"> ({fmtInt(row.tokens)} tokens)</span></td><td title={`${row.harvested ? "Cloud-reported" : "Estimated API-equivalent"} · stored as of ${row.provenance?.as_of ?? "unavailable"}`}>{fmtUsd(row.cost)}{row.unpriced_turns ? " + unpriced" : ""}</td>
         </tr>)}</tbody>
       </table></div>}
       <div ref={sentinel} className="pager">
@@ -114,7 +114,7 @@ function SessionContents({ session: s }: { session: SessionDetail }) {
       <dt>Models</dt><dd>{s.model ?? "Unknown"}</dd>
       <dt>Started</dt><dd>{s.started ?? "Unavailable"}</dd>
       <dt>Duration</dt><dd>{duration(s.started, s.ended)}</dd>
-      <dt>Tokens</dt><dd>{fmtCompact(s.tokens)}</dd>
+      <dt>Tokens</dt><dd>{fmtCompact(s.tokens)} <span className="muted">({fmtInt(s.tokens)} exact)</span></dd>
       <dt>Cost</dt><dd>{fmtUsd(s.cost)}{s.unpriced_turns ? ` + ${s.unpriced_turns} unpriced responses` : ""}</dd>
       <dt>Context usage (latest harvest)</dt><dd>{s.context_used != null && s.context_max ? `${fmtPct(s.context_used / s.context_max)} (${fmtCompact(s.context_used)} / ${fmtCompact(s.context_max)})` : "Unavailable"}</dd>
     </dl>
