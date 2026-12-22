@@ -8,6 +8,7 @@ import { useFilters } from "../lib/filters";
 import { fmtCompact, fmtPct, fmtUsd } from "../lib/format";
 import { UsageSummary } from "../components/UsageSummary";
 import { DataTable } from "../components/DataTable";
+import { CopyLink } from "../components/CopyLink";
 
 export function duration(start?: string | null, end?: string | null) {
   if (!start || !end) return "Unavailable";
@@ -86,7 +87,10 @@ export function SessionModal({ hasBackground }: { hasBackground: boolean }) {
     return () => { element?.close(); if (previous instanceof HTMLElement) previous.focus(); };
   }, []);
   return <dialog ref={dialog} className="session-dialog" aria-labelledby="session-heading" onCancel={event => { event.preventDefault(); close(); }}>
-    <button className="close-modal" onClick={close} autoFocus>Close session</button>
+    <div className="session-toolbar">
+      <CopyLink />
+      <button className="close-modal" onClick={close} autoFocus>Close session</button>
+    </div>
     <h2 id="session-heading">{query.data?.title ?? "Session detail"}</h2>
     {query.isPending && <p role="status">Loading session…</p>}
     {query.isError && <p role="alert">Could not load session: {query.error.message} <button onClick={() => query.refetch()}>Retry</button></p>}

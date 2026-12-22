@@ -112,6 +112,7 @@ h1 { margin: 0; font-size: 24px; }
 .session-dialog { width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; background: var(--s0); color: var(--tp); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; }
 .session-dialog::backdrop { background: var(--backdrop); }
 .session-dialog h2 { overflow-wrap: anywhere; }
+.session-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .close-modal { display: block; margin-left: auto; }
 .session-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
 .session-facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -172,6 +173,8 @@ h1 { margin: 0; font-size: 24px; }
 
 .header-search { display: flex; gap: 6px; min-width: 0; max-width: 100%; }
 .header-search input { min-width: 0; width: 12em; max-width: 100%; }
+.copy-link-input { width: 16em; max-width: 100%; }
+.copy-link-status { max-width: 24em; overflow-wrap: anywhere; }
 .provenance { overflow-wrap: anywhere; }
 
 .activity-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; list-style: none; padding: 0; }
