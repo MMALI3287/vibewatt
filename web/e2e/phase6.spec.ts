@@ -7,10 +7,35 @@ test.beforeEach(async ({ page }) => {
 test("status failure never blocks dashboard and disabled AI summary stays local", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("kpi-responses")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Anthropic service status" })).toHaveCount(0);
+  // A failing optional status stays compact, with a manual check, and never blocks the dashboard.
+  const status = page.getByRole("region", { name: "Anthropic service status" });
+  await expect(status).toContainText("Could not check the optional service status");
+  await expect(status.getByRole("button", { name: "Check again" })).toBeEnabled();
   await page.getByText("AI weekly summary", { exact: true }).click();
   await page.getByRole("button", { name: "Generate weekly summary" }).click();
   await expect(page.getByText("AI summaries are disabled.", { exact: true })).toBeVisible();
+});
+
+test("service status retries only when asked", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/status", route => {
+    calls += 1;
+    if (calls === 1) return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+    if (calls === 2) return route.fulfill({ json: null });
+    return route.fulfill({ json: { indicator: "minor", description: "Elevated errors", url: "https://status.claude.com" } });
+  });
+  await page.goto("/");
+  const status = page.getByRole("region", { name: "Anthropic service status" });
+  await expect(status).toContainText("Could not check the optional service status");
+  // No retry on its own: the count only moves with the button.
+  await page.waitForTimeout(500);
+  expect(calls).toBe(1);
+  await status.getByRole("button", { name: "Check again" }).click();
+  await expect(status).toContainText("offline mode may be on");
+  await status.getByRole("button", { name: "Check again" }).click();
+  await expect(status).toContainText("Elevated errors");
+  await expect(status.getByRole("button")).toHaveCount(0);
+  expect(calls).toBe(3);
 });
 
 test("Wrapped year, filters, share card and empty state", async ({ page }) => {

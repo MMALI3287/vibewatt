@@ -10,7 +10,29 @@ export function Phase6Panels() {
 
 function ServiceStatus() {
   const query = useQuery({ queryKey: ["service-status"], queryFn: getServiceStatus, staleTime: 300_000, retry: false });
-  if (!query.data || query.isError || query.isPending) return null;
+  // Optional service: it never blocks the local views and never polls by itself
+  // (no retry, five-minute stale time). The server caches its lookup for five
+  // minutes too, failures included, so a manual check cannot hammer it.
+  const retry = <button type="button" onClick={() => query.refetch()} disabled={query.isFetching}>
+    {query.isFetching ? "Checking…" : "Check again"}
+  </button>;
+  if (query.isPending) return null;
+  if (query.isError) {
+    return <section className="card phase6-status" aria-label="Anthropic service status">
+      <h2>Anthropic service status</h2>
+      <p role="status">Could not check the optional service status. Local usage views are not affected.</p>
+      {retry}
+    </section>;
+  }
+  if (!query.data) {
+    // The API answers null both in offline mode and when the lookup has no
+    // answer, so the text names both instead of guessing.
+    return <section className="card phase6-status" aria-label="Anthropic service status">
+      <h2>Anthropic service status</h2>
+      <p role="status">Service status is unavailable: offline mode may be on, or the status service did not answer. Local usage views are not affected.</p>
+      {retry}
+    </section>;
+  }
   return <section className="card phase6-status" aria-label="Anthropic service status">
     <h2>Anthropic service status</h2><p>{query.data.description}</p>
     <a href={query.data.url} target="_blank" rel="noreferrer">View service status</a>
