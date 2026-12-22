@@ -310,8 +310,26 @@ Network calls, all optional:
 | `status.claude.com` | nothing | dashboard status banner, cached 5 min | `--offline` |
 | Anthropic Messages API | your `ANTHROPIC_API_KEY` and weekly totals | only when you ask for an AI weekly summary | off by default |
 
-`--mask-projects` replaces project names with `project 1`, `project 2` and so on in
-every view and export.
+### What is masked when you share
+
+The controls are separate mechanisms, and none of them is full anonymisation:
+
+| What you share | Control | Project names | Session titles | Search text | Account | File name |
+|---|---|---|---|---|---|---|
+| CLI output, dashboard | `--mask-projects` | shown as `project 1`, `project 2`, … | kept | kept | kept | your `--out` path |
+| Dashboard PNG | Include project names (off by default) | known names replaced, links and `data-*` dropped | kept | kept | the account name is in the heading | `vibewatt-<view>.png` |
+| Wrapped share card | none | not on the card | not on the card | not on the card | not on the card | `vibewatt-wrapped-<year>.svg` |
+| `vibewatt export` archive | `--include-titles` | kept | dropped unless the flag is given | not included | the account UUID is inside | the path you choose |
+
+For example, with `--mask-projects` a project named `acme-internal` shows as
+`project 1`, but a session titled "Fix acme-internal deploy" and a search for
+`acme` still show the name. Masking changes labels in output, not the stored data.
+
+So inspect before sharing: the PNG keeps the account name and whatever is in the
+search box, and an archive carries project names, session ids and the account
+UUID - it is a transfer between your own machines, not a publication. The
+[privacy notes](#privacy) above say what is stored, and the `export`/`import`
+rows under [Commands](#commands) say how an archive moves.
 
 ## Caveats
 
