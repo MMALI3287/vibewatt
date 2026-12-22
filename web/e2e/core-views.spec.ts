@@ -109,6 +109,16 @@ test("sessions handles empty results and API errors", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("404");
 });
 
+test("the footer links to the contributing guide", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "About vibewatt" });
+  await expect(nav.getByRole("link", { name: "Contribute" }))
+    .toHaveAttribute("href", "https://github.com/MMALI3287/vibewatt/blob/master/CONTRIBUTING.md");
+  for (const name of ["Source", "Data sources", "Report a problem"]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+});
+
 test("plan utilization stays visible when filters match no local usage", async ({ page }) => {
   // A-036: the meters are account-wide, so an empty local view must not hide them.
   await page.goto("/?from=2030-01-01");

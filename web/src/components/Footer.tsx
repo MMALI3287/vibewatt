@@ -24,6 +24,7 @@ export function Footer() {
       <nav aria-label="About vibewatt" className="footer-links">
         <a href="https://github.com/MMALI3287/vibewatt">Source</a>
         <a href="https://github.com/MMALI3287/vibewatt/blob/master/docs/DATA-SOURCES.md">Data sources</a>
+        <a href="https://github.com/MMALI3287/vibewatt/blob/master/CONTRIBUTING.md">Contribute</a>
         <a href="https://github.com/MMALI3287/vibewatt/issues">Report a problem</a>
         <span>vibewatt v{__APP_VERSION__}</span>
       </nav>
