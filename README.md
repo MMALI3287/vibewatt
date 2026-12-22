@@ -197,7 +197,7 @@ vibewatt serve         dashboard                       --host --port --no-browse
 vibewatt doctor        what vibewatt can and cannot see and why
 vibewatt sync          read changed local logs into the store
 vibewatt harvest       ingest cloud session usage      --file sessions.json
-vibewatt sessions      sessions across every surface, with titles
+vibewatt sessions      sessions across every surface, with titles    --limit N
 vibewatt json          full data as JSON               --out
 vibewatt csv           per day per model               --out
 vibewatt blocks        recent rate-limit windows
