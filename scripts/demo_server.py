@@ -4,14 +4,17 @@
 
 Writes six weeks of made-up Claude Code transcripts into a temp directory and
 points every config and data path there, so the developer's real logs and store
-are never read. The data is seeded, so captures are reproducible.
+are never read. The data is seeded, so captures are reproducible. The temp
+directory is removed when the server exits, unless --keep-data is given.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
+import shutil
 import sys
 import tempfile
 from datetime import UTC, datetime, timedelta
@@ -60,6 +63,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=_port,
         default=DEFAULT_PORT,
         help=f"port to bind on 127.0.0.1 (default: {DEFAULT_PORT})",
+    )
+    parser.add_argument(
+        "--keep-data",
+        action="store_true",
+        help="keep the demo's own temporary data directory and print its path",
     )
     return parser
 
@@ -124,27 +132,42 @@ def write_transcripts(root: Path, today: datetime) -> None:
 def main() -> None:
     args = parse_args()
     port = args.port
+    launched_from = Path.cwd()
+    # This launch owns the directory: nothing outside it is ever removed.
     tmp = Path(tempfile.mkdtemp(prefix="vibewatt-demo-"))
-    isolate(tmp)
-    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    write_transcripts(tmp, today)
+    try:
+        isolate(tmp)
+        today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        write_transcripts(tmp, today)
 
-    import uvicorn
+        import uvicorn
 
-    from vibewatt import config as configmod
-    from vibewatt import store
-    from vibewatt.aggregate import cost_of
-    from vibewatt.api import create_app
-    from vibewatt.cli import report_zone
-    from vibewatt.ingest import discover
+        from vibewatt import config as configmod
+        from vibewatt import store
+        from vibewatt.aggregate import cost_of
+        from vibewatt.api import create_app
+        from vibewatt.cli import report_zone
+        from vibewatt.ingest import discover
 
-    cfg = configmod.load()
-    cfg["offline"] = True
-    cfg["quota"] = False
-    cfg["plan_usd_per_month"] = 200
-    with store.connect() as conn:
-        store.sync_files(conn, discover(cfg), report_zone(cfg), cost_of)
-    uvicorn.run(create_app(cfg), host="127.0.0.1", port=port, log_level="warning")
+        cfg = configmod.load()
+        cfg["offline"] = True
+        cfg["quota"] = False
+        cfg["plan_usd_per_month"] = 200
+        with store.connect() as conn:
+            store.sync_files(conn, discover(cfg), report_zone(cfg), cost_of)
+        uvicorn.run(create_app(cfg), host="127.0.0.1", port=port, log_level="warning")
+    finally:
+        # isolate() moved the working directory here, and Windows cannot remove
+        # a directory that is the cwd or still holds an open handle: leave it
+        # first, and report rather than raise if something else holds it.
+        os.chdir(launched_from)
+        if args.keep_data:
+            print(f"kept demo data in {tmp}")
+        else:
+            try:
+                shutil.rmtree(tmp)
+            except OSError as exc:
+                print(f"could not remove {tmp}: {exc}", file=sys.stderr)
 
 
 if __name__ == "__main__":
