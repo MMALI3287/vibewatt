@@ -36,6 +36,14 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
     return () => observer.disconnect();
   }, [query.hasNextPage, query.isFetching, query.isError, query.fetchNextPage]);
   const rows = query.data?.pages.flat() ?? [];
+  // Clears every list criterion but keeps unrelated settings (metric, year) and
+  // the account, which lives outside the URL. The query key follows the URL, so
+  // the infinite query starts from its first page again.
+  const resetFilters = () => {
+    const next = new URLSearchParams(params);
+    for (const key of ["from", "to", "source", "project", "model", "q"]) next.delete(key);
+    setParams(next);
+  };
   return <>
     {!embedded && <><h1>Sessions</h1><UsageSummary /></>}
     <section className="card" aria-label="Sessions">
@@ -51,7 +59,8 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
       </label>
       {query.isPending && <p role="status">Loading sessions…</p>}
       {query.isError && <p role="alert">Could not load sessions. <button onClick={() => query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()}>Retry</button></p>}
-      {query.isSuccess && !rows.length && <p>No sessions match. Widen the filters or use Sync to import local logs.</p>}
+      {query.isSuccess && !rows.length && <p>No sessions match. Widen the filters or use Sync to import local logs.
+        {" "}<button type="button" onClick={resetFilters}>Reset filters</button></p>}
       {rows.length > 0 && <div className="table-wrap"><table aria-label="Session list">
         <thead><tr><th>Title</th><th>Surface</th><th>Project</th><th>Models</th><th>Started</th><th>Duration</th><th>Tokens</th><th>Cost</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>

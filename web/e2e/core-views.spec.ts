@@ -49,6 +49,26 @@ test("infinite scrolling preserves timestamp ties and search includes later page
   await expect(table.locator("tbody tr")).toHaveCount(1);
 });
 
+test("an empty filtered Sessions result offers a reset that clears only list criteria", async ({ page }) => {
+  await page.goto("/sessions?q=nonexistent-title&project=demo&source=claude-code&from=2026-09-01&to=2026-09-30&metric=tokens");
+  await expect(page.getByText("No sessions match.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(page).toHaveURL(/metric=tokens/);
+  await expect(page).not.toHaveURL(/q=|project=|source=|from=|to=/);
+  await expect(page.getByRole("table", { name: "Session list" })).toBeVisible();
+  // The header search field follows the URL.
+  await expect(page.getByRole("searchbox", { name: "Search all sessions" })).toHaveValue("");
+
+  // Search only: the same reset empties the search field.
+  await page.goto("/sessions?q=nonexistent-title");
+  await expect(page.getByText("No sessions match.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search all sessions" })).toHaveValue("");
+  await expect(page.getByRole("table", { name: "Session list" })).toBeVisible();
+  // The action only exists for an empty result.
+  await expect(page.getByRole("button", { name: "Reset filters" })).toHaveCount(0);
+});
+
 test("harvest detail retains API cost and reports context without invented turns", async ({ page }) => {
   await page.goto("/sessions/cloud-00");
   const dialog = page.getByRole("dialog");
