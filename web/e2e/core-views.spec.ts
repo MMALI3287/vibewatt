@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 test("core filters recompute KPIs and survive reload", async ({ page }) => {
   await page.goto("/projects");
@@ -77,10 +77,12 @@ test("session totals stay compact in the list and exact in the session facts", a
   });
   await page.goto("/sessions");
   const rows = page.getByRole("table", { name: "Session list" }).locator("tbody tr");
-  // The compact text is kept, and the exact integer is there for assistive tech.
-  await expect(rows.nth(0)).toContainText("(0 tokens)");
-  await expect(rows.nth(1)).toContainText("1.2B");
-  await expect(rows.nth(1)).toContainText("(1,234,567,890 tokens)");
+  // The Tokens cell renders only the compact total; the exact integer is its accessible name.
+  const tokens = (row: Locator) => row.getByRole("cell").nth(6);
+  await expect(tokens(rows.nth(0))).toHaveText("0");
+  await expect(tokens(rows.nth(0))).toHaveAccessibleName("0 tokens");
+  await expect(tokens(rows.nth(1))).toHaveText("1.2B");
+  await expect(tokens(rows.nth(1))).toHaveAccessibleName("1,234,567,890 tokens");
 
   // The expanded session fact shows it exactly, and a harvested session has no turns.
   await rows.nth(1).getByRole("link").click();

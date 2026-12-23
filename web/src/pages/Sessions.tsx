@@ -60,7 +60,7 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
           <td>{row.surface ?? "Unknown"}{row.harvested ? " · harvested" : ""}</td>
           <td>{row.project ?? "Unknown"}</td><td>{row.model ?? "Unknown"}</td>
           <td>{row.started ?? "Unavailable"}</td><td>{duration(row.started, row.ended)}</td>
-          <td>{fmtCompact(row.tokens)}<span className="visually-hidden"> ({fmtInt(row.tokens)} tokens)</span></td><td title={`${row.harvested ? "Cloud-reported" : "Estimated API-equivalent"} · stored as of ${row.provenance?.as_of ?? "unavailable"}`}>{fmtUsd(row.cost)}{row.unpriced_turns ? " + unpriced" : ""}</td>
+          <td aria-label={`${fmtInt(row.tokens)} tokens`}>{fmtCompact(row.tokens)}</td><td title={`${row.harvested ? "Cloud-reported" : "Estimated API-equivalent"} · stored as of ${row.provenance?.as_of ?? "unavailable"}`}>{fmtUsd(row.cost)}{row.unpriced_turns ? " + unpriced" : ""}</td>
         </tr>)}</tbody>
       </table></div>}
       <div ref={sentinel} className="pager">
