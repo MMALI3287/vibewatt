@@ -139,7 +139,8 @@ Claude Code prunes the log. `vibewatt doctor` shows your setting and your covera
 
 Web and remote sessions run in cloud containers, so their logs never reach your
 disk. The Claude Code session API still reports each session's tokens, cost, title
-and model; `vibewatt harvest` stores them.
+and model; `vibewatt harvest` stores them. One listing file is read up to 16 MB
+and 10,000 session entries; split larger exports.
 
 **Plan utilization** is the one account-wide number: your 5-hour and 7-day
 allowance, whichever surface spent it. Codex and Copilot plan readings show in

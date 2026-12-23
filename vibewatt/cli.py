@@ -355,6 +355,7 @@ def harvest(args, cfg, tz) -> int:
     and this brings them in.
     """
     from . import store
+    from .ingest import cloud
 
     if not args.file:
         print(
@@ -369,13 +370,27 @@ def harvest(args, cfg, tz) -> int:
         )
         return 2
     try:
-        with open(args.file, "r", encoding="utf-8") as fh:
-            payload = json.load(fh)
+        # Bound the read itself: an initial stat is racy and says nothing about
+        # what is actually read from the file.
+        with open(args.file, "rb") as fh:
+            raw = fh.read(cloud.MAX_LISTING_BYTES + 1)
+        if len(raw) > cloud.MAX_LISTING_BYTES:
+            raise SystemExit(
+                f"{args.file} is larger than {cloud.MAX_LISTING_BYTES // (1024 * 1024)} MB; "
+                "split the session listing"
+            )
+        payload = json.loads(raw.decode("utf-8"))
     except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise SystemExit(f"cannot read {args.file}: {exc}") from exc
     # Accept the tool's envelope or a bare list.
     if isinstance(payload, dict) and "ccr" in payload:
         payload = payload["ccr"]
+    entries = payload.get("data") if isinstance(payload, dict) else payload
+    if isinstance(entries, list) and len(entries) > cloud.MAX_LISTING_SESSIONS:
+        raise SystemExit(
+            f"{args.file} holds {len(entries)} session entries; the limit is "
+            f"{cloud.MAX_LISTING_SESSIONS}"
+        )
     with store.connect() as conn:
         counts = store.upsert_cloud_sessions(conn, payload)
         info = store.summary(conn)
@@ -546,7 +561,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="your monthly plan price, to show API-equivalent savings",
     )
     p.add_argument(
-        "--file", metavar="PATH", help="harvest: a session listing JSON to ingest"
+        "--file", metavar="PATH", help="harvest: a session listing JSON to ingest (up to 16 MB, 10,000 sessions)"
     )
     return p
 
