@@ -238,3 +238,86 @@ def test_restored_history_is_priced_from_its_tokens_after_repricing(tmp_path):
         report = from_store(conn, UTC, overrides=overrides)
         assert report.by_day[date(2026, 9, 15)].input == 2_000_000
         assert report.by_day[date(2026, 9, 15)].cost == pytest.approx(12)
+
+
+def _fetch_with_payload(monkeypatch, payload):
+    """Run _fetch_remote against a fake HTTP response that returns `payload`."""
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, size):
+            return json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+    monkeypatch.setattr(
+        pricing.urllib.request, "urlopen", lambda url, timeout: Response()
+    )
+    return pricing._fetch_remote()
+
+
+def _existing_cache(content):
+    path = pricing._cache_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(content), encoding="utf-8")
+    return path
+
+
+def test_a_partial_cache_write_keeps_the_old_cache_and_no_temp_file(monkeypatch):
+    path = _existing_cache({"old": 1})
+
+    def partial(payload, fh, **kwargs):
+        fh.write('{"half": ')
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pricing.json, "dump", partial)
+    payload = {"claude-new": {"litellm_provider": "anthropic"}}
+
+    # The fetched table stays usable in memory even if it cannot be cached.
+    assert _fetch_with_payload(monkeypatch, payload) == payload
+    assert json.loads(path.read_text(encoding="utf-8")) == {"old": 1}
+    assert list(path.parent.glob("*.tmp")) == []
+
+
+def test_a_failed_replace_keeps_the_old_cache_and_no_temp_file(monkeypatch):
+    path = _existing_cache({"old": 1})
+
+    def locked(*args):
+        raise OSError("locked")
+
+    monkeypatch.setattr(pricing.os, "replace", locked)
+    payload = {"claude-new": {"litellm_provider": "anthropic"}}
+
+    assert _fetch_with_payload(monkeypatch, payload) == payload
+    assert json.loads(path.read_text(encoding="utf-8")) == {"old": 1}
+    assert list(path.parent.glob("*.tmp")) == []
+
+
+def test_a_reader_during_the_write_sees_the_complete_old_cache(monkeypatch):
+    path = _existing_cache({"old": 1})
+    original = json.dump
+    seen = []
+
+    def slow_dump(payload, fh, **kwargs):
+        # Another process reading the cache mid-write must not see a partial file.
+        seen.append(json.loads(path.read_text(encoding="utf-8")))
+        original(payload, fh, **kwargs)
+
+    monkeypatch.setattr(pricing.json, "dump", slow_dump)
+    payload = {"claude-new": {"litellm_provider": "anthropic"}}
+
+    assert _fetch_with_payload(monkeypatch, payload) == payload
+    assert seen == [{"old": 1}]
+    assert json.loads(path.read_text(encoding="utf-8")) == payload
+
+
+def test_a_missing_cache_is_created_with_unicode_text(monkeypatch):
+    path = pricing._cache_path()
+    assert not path.exists()
+    payload = {"claude-ü": {"litellm_provider": "anthropic", "note": "日本語"}}
+
+    assert _fetch_with_payload(monkeypatch, payload) == payload
+    assert json.loads(path.read_text(encoding="utf-8")) == payload

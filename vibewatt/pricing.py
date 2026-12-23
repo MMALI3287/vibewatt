@@ -20,7 +20,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -356,12 +358,26 @@ def _fetch_remote(timeout: float = 10.0) -> dict | None:
     if not isinstance(payload, dict):
         return None
     path = _cache_path()
+    temporary = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", encoding="utf-8") as fh:
+        # Write beside the cache and replace it at once: a partial write must
+        # never destroy the previous offline fallback, and a reader sees either
+        # the old table or the new one, never half of it.
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=path.parent, prefix=path.name + ".",
+            suffix=".tmp", delete=False,
+        ) as fh:
+            temporary = fh.name
             json.dump(payload, fh)
+        os.replace(temporary, path)
     except OSError:
-        pass
+        # The fetched payload stays usable in memory; only the cache is lost.
+        if temporary is not None:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
     return payload
 
 
