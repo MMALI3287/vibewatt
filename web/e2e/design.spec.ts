@@ -81,6 +81,56 @@ test("skip link, one heatmap tab stop, arrow keys and per-route titles", async (
   }
 });
 
+test("page navigation focuses main and announces the page, filters keep focus", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("kpi-responses")).toBeVisible();
+  const announcer = page.locator(".route-announcer");
+  // A deep link is not a client navigation: nothing is announced or focused.
+  await expect(announcer).toHaveText("");
+
+  // Keyboard navigation between pages.
+  const projects = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Projects" });
+  await projects.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(page.locator("#main")).toBeFocused();
+  await expect(announcer).toHaveText("Projects");
+
+  // A query-only history change keeps focus where the user put it and does not re-announce.
+  const metric = page.locator('select[name="metric"]');
+  await metric.selectOption("tokens");
+  await expect(announcer).toHaveText("Projects");
+  const search = page.getByRole("searchbox", { name: "Search all sessions" });
+  await search.focus();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(search).toBeFocused();
+  await expect(announcer).toHaveText("Projects");
+
+  // Browser back to another page moves focus to main and announces it.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("#main")).toBeFocused();
+  await expect(announcer).toHaveText("Overview");
+});
+
+test("opening and closing a session keeps focus and makes no page announcement", async ({ page }) => {
+  await page.goto("/sessions");
+  const announcer = page.locator(".route-announcer");
+  const link = page.getByRole("table", { name: "Session list" }).getByRole("link").first();
+  await link.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Close session" })).toBeFocused();
+  await expect(announcer).toHaveText("");
+
+  // Closing restores focus to the link, and is not announced as a page change.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(link).toBeFocused();
+  await expect(announcer).toHaveText("");
+});
+
 test("the sticky filter bar never hides the focused element", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
   await page.goto("/sessions");
