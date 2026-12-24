@@ -37,12 +37,19 @@ function Alerts() {
 
 function WeeklySummary() {
   const result = useMutation({ mutationFn: generateWeeklySummary });
+  const data = result.isSuccess ? result.data : undefined;
   return <details className="card phase6-panel">
     <summary>AI weekly summary</summary>
     <p>Off by default. When enabled in your vibewatt configuration, generating sends aggregate usage to Claude. Prompt text is excluded and project names require a separate opt-in.</p>
+    <p className="muted">The summary covers the seven days ending on the report&apos;s today, using stored local usage only. Page date, project and model filters do not apply.</p>
     <button disabled={result.isPending} onClick={() => result.mutate()}>{result.isPending ? "Generating…" : "Generate weekly summary"}</button>
     {result.isError && <p role="alert">Could not generate summary: {result.error.message}</p>}
-    {result.data && <div role="status"><p>{result.data.detail}</p>{result.data.text && <p className="phase6-copy">{result.data.text}</p>}</div>}
+    {/* Only the latest success is shown: an in-flight or failed run never leaves the previous range on screen. */}
+    {data && <div role="status">
+      {data.start && data.end && <p>Range: {data.start} to {data.end} (seven days ending on the report&apos;s today).</p>}
+      <p>{data.detail}</p>
+      {data.text && <p className="phase6-copy">{data.text}</p>}
+    </div>}
   </details>;
 }
 

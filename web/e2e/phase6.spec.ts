@@ -11,6 +11,51 @@ test("status failure never blocks dashboard and disabled AI summary stays local"
   await page.getByText("AI weekly summary", { exact: true }).click();
   await page.getByRole("button", { name: "Generate weekly summary" }).click();
   await expect(page.getByText("AI summaries are disabled.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Range:", { exact: false })).toHaveCount(0);
+});
+
+test("AI summary shows the returned range and never a stale one", async ({ page }) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let calls = 0;
+  await page.route("**/api/weekly-summary", async route => {
+    calls += 1;
+    if (calls === 1) {
+      return route.fulfill({ json: { status: "unavailable", text: null, detail: "Set ANTHROPIC_API_KEY to generate a summary.", start: null, end: null } });
+    }
+    if (calls === 2) {
+      return route.fulfill({ json: { status: "ok", text: "First text", detail: "First detail", start: "2026-09-10", end: "2026-09-16" } });
+    }
+    if (calls === 3) {
+      await pending;
+      return route.fulfill({ json: { status: "ok", text: "Second text", detail: "Second detail", start: "2026-09-11", end: "2026-09-17" } });
+    }
+    return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+  });
+
+  await page.goto("/");
+  await page.getByText("AI weekly summary", { exact: true }).click();
+  const button = page.getByRole("button", { name: "Generate weekly summary" });
+
+  // Missing key: the server's detail is shown, with no range.
+  await button.click();
+  await expect(page.getByText("Set ANTHROPIC_API_KEY to generate a summary.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Range:", { exact: false })).toHaveCount(0);
+
+  // Success: the returned range is shown.
+  await button.click();
+  await expect(page.getByText("Range: 2026-09-10 to 2026-09-16", { exact: false })).toBeVisible();
+
+  // In flight: the previous range is not presented as the new result.
+  await button.click();
+  await expect(page.getByText("Range: 2026-09-10 to 2026-09-16", { exact: false })).toHaveCount(0);
+  release();
+  await expect(page.getByText("Range: 2026-09-11 to 2026-09-17", { exact: false })).toBeVisible();
+
+  // Failure: the error is shown and the old range is gone.
+  await button.click();
+  await expect(page.getByRole("alert")).toContainText("Could not generate summary");
+  await expect(page.getByText("Range:", { exact: false })).toHaveCount(0);
 });
 
 test("Wrapped year, filters, share card and empty state", async ({ page }) => {
