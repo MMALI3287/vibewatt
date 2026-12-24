@@ -16,6 +16,46 @@ test("date presets use the server report day and preserve other filters", async 
   await expect(page.locator('input[name="from"]')).toHaveValue("");
 });
 
+test("a reversed date range is explained, kept, and not retried", async ({ page }) => {
+  let sessionCalls = 0;
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/api/sessions") sessionCalls += 1;
+  });
+  await page.goto("/sessions?from=2026-09-10&to=2026-09-09");
+  const from = page.locator('input[name="from"]');
+  const to = page.locator('input[name="to"]');
+  const message = page.locator("#date-range-error");
+  await expect(message).toContainText("From 2026-09-10 is after To 2026-09-09");
+  // The input is kept for correction, and the message is tied to both controls.
+  await expect(from).toHaveValue("2026-09-10");
+  await expect(to).toHaveValue("2026-09-09");
+  await expect(from).toHaveAttribute("aria-invalid", "true");
+  await expect(from).toHaveAttribute("aria-describedby", "date-range-error");
+  await expect(to).toHaveAttribute("aria-invalid", "true");
+  // The server rejects it, and a 4xx is not retried (retry: 1 used to double it).
+  await page.waitForTimeout(1500);
+  expect(sessionCalls).toBe(1);
+
+  // Equal dates are a valid one-day range.
+  await page.goto("/sessions?from=2026-09-15&to=2026-09-15");
+  await expect(message).toHaveCount(0);
+  await expect(from).not.toHaveAttribute("aria-invalid", "true");
+
+  // Browser back returns to the reversed URL and the message with it.
+  await page.goBack();
+  await expect(message).toContainText("is after");
+  await expect(page.locator('input[name="from"]')).toHaveValue("2026-09-10");
+
+  // Clearing either bound removes the message.
+  await page.locator('input[name="to"]').fill("");
+  await expect(message).toHaveCount(0);
+
+  // Correcting the range loads the list.
+  await page.locator('input[name="from"]').fill("2026-09-01");
+  await page.locator('input[name="to"]').fill("2026-09-16");
+  await expect(page.getByRole("table", { name: "Session list" })).toBeVisible();
+});
+
 test("header slash shortcut searches sessions while preserving filters", async ({ page }) => {
   await page.goto("/?source=claude-code");
   await page.keyboard.press("/");

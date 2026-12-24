@@ -55,6 +55,7 @@ html { scroll-padding-top: 96px; }
 .filters label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ts); min-width: 0; }
 .filters select, .filters input { max-width: 100%; }
 .filters select { max-width: 14em; }
+.field-error { flex-basis: 100%; font-size: 12px; }
 
 .main { padding: 16px var(--gutter) 32px; display: grid; gap: 16px; align-content: start; }
 .main > * { min-width: 0; }
