@@ -13,7 +13,7 @@ form of it.
 
 | Flag | What it sets | What it stops |
 | --- | --- | --- |
-| `--offline` | `offline: true` | Pricing refresh, the status banner, and the live plan-utilization fetch on the fallback path |
+| `--offline` | `offline: true` | Pricing refresh, the status banner, and the live plan-utilization fetch on every path |
 | `--no-quota` | `quota: false` | The account-level plan-utilization lookup, and the quota series in the reading |
 
 Neither touches reading of local logs, and neither is a privacy switch: they
@@ -63,8 +63,8 @@ banner on the dashboard is skipped when `offline` is true.
 vibewatt status --offline --no-quota
 ```
 
-Pass: it prints the stored reading, no banner is fetched from
-`status.claude.com`.
+Pass: no fetch is made, the quota is shown as disabled, and no banner is
+fetched from `status.claude.com`.
 
 ### 4. Confirm `sync` does not fetch pricing
 
@@ -115,7 +115,7 @@ report prints, and it survives an offline run unchanged.
   table and never fetched on this machine is unpriced here, and `doctor` warns
   when the cached table is more than 7 days old. That is the intended trade for
   making no request.
-- **Quota mixes a local series with one network call.** Plan utilization is read from local samples first: `vibewatt statusline` (a hook that pipes Claude Code's statusline JSON) and the desktop app's `plan-usage-history.json` feed the same `quota_samples` series without any request, so `--offline` can still show a plan figure from those local samples, subject to their freshness (`latest()` drops a window whose reset has passed or whose sample is older than its window length). `--offline` only stops the outbound `api.anthropic.com/api/oauth/usage` fetch on the store-unavailable fallback. `--no-quota` is the stronger switch: `quota.read()` returns `(None, "disabled in config")` before any source is read, so no stored series is shown either. Everything else - token counts, costs, activity, context - is local and unaffected.
+- **Quota mixes a local series with one network call.** Plan utilization is read from local samples first: `vibewatt statusline` (a hook that pipes Claude Code's statusline JSON) and the desktop app's `plan-usage-history.json` feed the same `quota_samples` series without any request, so `--offline` can still show a plan figure from those local samples, subject to their freshness (`latest()` drops a window whose reset has passed or whose sample is older than its window length). `--offline` stops the outbound `api.anthropic.com/api/oauth/usage` fetch on the normal refresh path (`quota.maybe_fetch()` returns before any request when offline is set) and on the store-unavailable fallback. `--no-quota` is the stronger switch: `quota.read()` returns `(None, "disabled in config")` before any source is read, so no stored series is shown either. Everything else - token counts, costs, activity, context - is local and unaffected.
 - **The scope stays local.** Nothing above reads another machine or another
   account. Offline is about the four calls in the table, not about reach.
 
@@ -130,7 +130,7 @@ uv run python scripts/demo_server.py     # serves http://127.0.0.1:8779
 Two limits keep this honest:
 
 - `VIBEWATT_DATA_DIR` alone is **not** a fully synthetic run. It changes where the store is written, but the sync still discovers and reads the user's real Claude/Cowork/Codex logs and writes their usage into the throwaway store. Setting only `VIBEWATT_DATA_DIR` and running `vibewatt sync` therefore does **not** prove offline mode is free of personal data - it just puts the output somewhere else. Use `scripts/demo_server.py`, which also redirects the provider and config paths, for a run with no personal data.
-- The demo isolation helper sets the standard paths but does not clear every inherited override. Per [CONTRIBUTING.md](../CONTRIBUTING.md), start it from a shell without personal `VIBEWATT_CONFIG`, `CCBURN_CONFIG`, `CODEX_HOME`, `VIBEWATT_VSCODE_USER_DIRS`, `VIBEWATT_COPILOT_CACHE` or `ANTIGRAVITY_DATA_DIR` variables.
+- The demo isolation helper sets the standard paths but does not clear every inherited override. Start it from a shell without personal `VIBEWATT_CONFIG`, `CCBURN_CONFIG`, `CODEX_HOME`, `VIBEWATT_VSCODE_USER_DIRS`, `VIBEWATT_COPILOT_CACHE` or `ANTIGRAVITY_DATA_DIR` variables.
 
 The demo seeds its own transcripts, so it does not depend on local logs at all; its data is synthetic and reproducible.
 
@@ -139,11 +139,13 @@ The demo seeds its own transcripts, so it does not depend on local logs at all; 
 Two flags do more than their `--help` text says. Both are worth knowing before
 you rely on the checklist:
 
-- `--offline`'s help says "never fetch pricing". In
-  [`quota.read()`](../vibewatt/quota.py) the live plan-utilization fetch on the
-  store-unavailable fallback is also gated on `not config.get("offline")`, so
-  `--offline` stops that request too. `--no-quota` is the documented switch for
-  it, but `--offline` has the same effect on the fallback path.
+- `--offline`'s help says "never fetch pricing". It also stops the live
+  plan-utilization fetch on the normal refresh path: in
+  [`vibewatt/quota.py`](../vibewatt/quota.py) `maybe_fetch()` returns before
+  any request when `offline` is true. `quota.read()` also skips its
+  store-unavailable fallback fetch when `offline` is true, so the request is
+  stopped on every path. `--no-quota` is the documented switch for it, but
+  `--offline` has the same effect everywhere.
 - `--no-quota`'s help says "skip the account-level lookup". It also removes the
   quota **series** from the reading, not just the one request, so a stored
   history is not shown while it is set.
