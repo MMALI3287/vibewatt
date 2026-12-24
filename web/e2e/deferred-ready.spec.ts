@@ -57,6 +57,55 @@ test("visible live refresh makes one store cycle without external status calls",
   expect(requests).not.toContain("/api/sync");
 });
 
+test("manual sync announces the result from the response", async ({ page }) => {
+  await page.route("**/api/sync", route => route.fulfill({ json: { parsed: 3, skipped: 1, turns: 12, duplicates: 0 } }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sync", exact: true }).click();
+  await expect(page.locator(".sync-status")).toHaveText("Sync finished: 3 parsed, 1 skipped, 12 turns, 0 duplicates.");
+});
+
+test("manual sync announces a failure and the button retries", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/sync", route => route.fulfill(fail
+    ? { status: 500, json: { detail: "fixture failure" } }
+    : { json: { parsed: 1, skipped: 0, turns: 2, duplicates: 0 } }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sync", exact: true }).click();
+  await expect(page.locator(".sync-status")).toHaveText("Sync failed: 500 fixture failure");
+  const retry = page.getByRole("button", { name: "Sync failed" });
+  await expect(retry).toBeEnabled();
+  fail = false;
+  await retry.click();
+  await expect(page.locator(".sync-status")).toHaveText("Sync finished: 1 parsed, 0 skipped, 2 turns, 0 duplicates.");
+});
+
+test("an account switch during a manual sync starts a fresh view", async ({ page }) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let calls = 0;
+  await page.route("**/api/sync", async route => {
+    calls += 1;
+    await pending;
+    await route.fulfill({ json: { parsed: 9, skipped: 0, turns: 9, duplicates: 0 } });
+  });
+  await page.route("**/api/accounts", route => {
+    const account = route.request().headers()["x-vibewatt-account"] ?? "one";
+    return route.fulfill({ json: { selected: account, accounts: ["one", "two"] } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sync", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Syncing…" })).toBeDisabled();
+  // A second click cannot start another request while the first is pending.
+  expect(calls).toBe(1);
+  await page.locator("header").getByLabel("Account").selectOption("two");
+  await expect(page.locator("header").getByLabel("Account")).toHaveValue("two");
+  // The new account gets a fresh header: no stale pending state or result.
+  await expect(page.getByRole("button", { name: "Sync", exact: true })).toBeEnabled();
+  release();
+  await expect(page.locator(".sync-status")).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
 test("URL-backed search keeps the caret when typing mid-value", async ({ page }) => {
   await page.goto("/sessions");
   const search = page.getByRole("searchbox", { name: "Search sessions", exact: true });

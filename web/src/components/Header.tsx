@@ -37,7 +37,19 @@ export function Header() {
   const [theme, cycleTheme] = useTheme();
   const preference = useAccountPreference();
   const qc = useQueryClient();
-  const sync = useMutation({ mutationFn: postSync, onSuccess: () => qc.invalidateQueries() });
+  // The latest manual-sync outcome, announced in a live region. It is cleared
+  // when a new request starts so an identical result is announced again.
+  const [syncNote, setSyncNote] = useState<{ failed: boolean; text: string } | null>(null);
+  const sync = useMutation({
+    mutationFn: postSync,
+    onMutate: () => setSyncNote(null),
+    onSuccess: (result) => {
+      // Only what the response proves: counts from this sync run.
+      setSyncNote({ failed: false, text: `Sync finished: ${result.parsed} parsed, ${result.skipped} skipped, ${result.turns} turns, ${result.duplicates} duplicates.` });
+      void qc.invalidateQueries();
+    },
+    onError: (error: Error) => setSyncNote({ failed: true, text: `Sync failed: ${error.message}` }),
+  });
   const accounts = useQuery({ queryKey: ["accounts"], queryFn: getAccounts });
 
   return (
@@ -78,6 +90,7 @@ export function Header() {
         <button type="button" onClick={() => sync.mutate()} disabled={sync.isPending}>
           {sync.isPending ? "Syncing…" : sync.isError ? "Sync failed" : "Sync"}
         </button>
+        {syncNote && <small role="status" className="muted sync-status">{syncNote.text}</small>}
         <button type="button" onClick={cycleTheme} aria-label={`Theme: ${theme}. Click to change.`}>
           Theme: {theme}
         </button>
