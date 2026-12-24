@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { errorMessage } from "../api/client";
 import { barLayout } from "./chart";
 import { isCalendarDay, parseFilters } from "./filters";
-import { bucketTokens, fmtCompact, fmtPct, fmtUsd } from "./format";
+import { bucketTokens, fmtCompact, fmtPct, fmtTimestamp, fmtUsd } from "./format";
 
 describe("format", () => {
   it("keeps a sub-cent cost distinguishable from zero (A-079)", () => {
@@ -34,6 +34,21 @@ describe("dates", () => {
     const f = parseFilters(new URLSearchParams("from=2026-13-45&to=2026-09-30"));
     expect(f.from).toBeNull();
     expect(f.to).toBe("2026-09-30");
+  });
+  it("shows a stored timestamp in UTC and keeps the exact source value", () => {
+    expect(fmtTimestamp("2026-05-01T10:00:00+05:30")).toEqual({
+      display: "2026-05-01 04:30:00 UTC",
+      exact: "2026-05-01T10:00:00+05:30",
+    });
+    expect(fmtTimestamp("2026-05-01T10:00:00.250Z")).toEqual({
+      display: "2026-05-01 10:00:00 UTC",
+      exact: "2026-05-01T10:00:00.250Z",
+    });
+  });
+  it("is honest about a missing or invalid timestamp", () => {
+    for (const value of [null, undefined, "", "not a date"]) {
+      expect(fmtTimestamp(value)).toEqual({ display: "unavailable", exact: null });
+    }
   });
 });
 
