@@ -185,6 +185,7 @@ The selector lists accounts with local data, not everything a plan covers. See
   show, with the reasons.
 - **Terminal, JSON and CSV** output plus `vibewatt statusline` for Claude Code's
   status bar.
+- **Optional browser notifications:** warning alerts while this dashboard tab is visible and online, at most one per kind every six hours, with per-account receipts; see [docs/NOTIFICATIONS.md](https://github.com/MMALI3287/vibewatt/blob/master/docs/NOTIFICATIONS.md)
 - **Accessible:** keyboard navigation, WCAG AA contrast and both themes are tested.
 
 ## Why the numbers are right
