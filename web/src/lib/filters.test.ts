@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FILTERS, parseFilters, serializeFilters } from "./filters";
+import { DEFAULT_FILTERS, parseFilters, serializeFilters, sourceLabel } from "./filters";
 
 describe("filters <-> URL", () => {
   it("round-trips a fully specified filter", () => {
@@ -29,5 +29,12 @@ describe("source filter", () => {
   it("falls back to all for a value the API would reject", () => {
     expect(parseFilters(new URLSearchParams("source=bogus")).source).toBe("all");
     expect(parseFilters(new URLSearchParams("source=cowork")).source).toBe("cowork");
+  });
+  it("names known providers and surfaces and keeps an unknown one visible", () => {
+    expect(sourceLabel("all")).toBe("All providers");
+    expect(sourceLabel("claude")).toBe("All Claude surfaces");
+    expect(sourceLabel("claude-code")).toBe("Claude Code");
+    expect(sourceLabel("codex")).toBe("Codex");
+    expect(sourceLabel("future-tool")).toBe("future-tool");
   });
 });
