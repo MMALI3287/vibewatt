@@ -110,6 +110,15 @@ These narrow a run while you work; they are not a replacement for the full gates
 
 The tests build on the synthetic fixtures in `tests/fixtures/`, never on your real logs, and they make no network calls (see [provider fixtures](docs/PROVIDER-FIXTURES.md) before adding one).
 
+### No-network test contract
+
+The Python suite rejects outbound socket and DNS calls before they reach the
+network. A failure names the test and reports `external network blocked`; do not
+disable the guard or add an allow-network marker. Replace provider and client
+requests with synthetic fixture responses, patching the narrow request method at
+the service boundary. Loopback traffic is reserved for tests that genuinely need
+an in-process server or subprocess listener.
+
 ### Supported Python compatibility gate
 
 The required Linux baseline remains Python 3.11. CI additionally runs the
