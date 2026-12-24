@@ -140,6 +140,17 @@ test("sessions handles empty results and API errors", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("404");
 });
 
+test("an unknown path explains the miss and recovers with the filters", async ({ page }) => {
+  await page.goto("/no-such-page?project=demo&metric=tokens");
+  await expect(page.getByRole("heading", { level: 1, name: "Not found" })).toBeVisible();
+  await expect(page.getByText("There is no page at /no-such-page.", { exact: false })).toBeVisible();
+  const link = page.getByRole("link", { name: "Go to Overview" });
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/\?project=demo&metric=tokens$/);
+  await expect(page.getByTestId("kpi-responses")).toBeVisible();
+});
+
 test("plan utilization stays visible when filters match no local usage", async ({ page }) => {
   // A-036: the meters are account-wide, so an empty local view must not hide them.
   await page.goto("/?from=2030-01-01");

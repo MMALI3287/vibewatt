@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 // Phase 6.5g design gates (A-038, A-040, A-062, A-084, A-085, A-112).
 const ROUTES = [
   "/", "/sessions", "/projects", "/projects?project=demo", "/models",
-  "/analysis?source=claude-code&project=demo", "/wrapped?year=2026", "/sessions/s1",
+  "/analysis?source=claude-code&project=demo", "/wrapped?year=2026", "/sessions/s1", "/no-such-page",
 ];
 const THEMES = ["light", "dark"] as const;
 
