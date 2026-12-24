@@ -204,7 +204,7 @@ vibewatt blocks        recent rate-limit windows
 vibewatt statusline    Claude Code status line: records plan utilization
 vibewatt status        retained local usage and quota snapshot     --json --out
 vibewatt quota         retained current quota snapshot              --json --out
-vibewatt export        archive the store for another machine          --include-titles
+vibewatt export        archive the store for another machine          --out FILE.vwx --include-titles
 vibewatt import        merge a .vwx archive from another machine
 ```
 
@@ -221,7 +221,11 @@ such as `head -n 5` closes, in which case its normal exit status is unchanged.
 Shared flags: `--source {all,claude,claude-code,cowork,codex,copilot,antigravity}`, `--since YYYY-MM-DD|7d|2w|this-month|last-month`, `--days N`,
 `--tz Asia/Tokyo`, `--day-start-hour H`, `--weeks N`, `--session-hours N`,
 `--plan 20`, `--no-sidechains`, `--by-project`, `--mask-projects`, `--no-quota`,
-`--offline`, `--no-color`.
+`--json`, `--out PATH`, `--offline`, `--no-color`.
+
+`--json` (status/quota) prints the versioned snapshot, where the `json` command prints all data.
+`--out PATH` writes that output to a file instead of stdout - the json/csv reports and the
+status/quota snapshots - and names the archive for `export`.
 
 Set `FORCE_COLOR=1` to keep terminal colours when piping output, for example
 `FORCE_COLOR=1 vibewatt | less -R`. A non-empty `NO_COLOR` or `--no-color` still
