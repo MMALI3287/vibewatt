@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-SCOPES = ("python", "web", "api", "package", "deps", "audit")
+SCOPES = ("python", "web", "api", "package", "deps", "audit", "docs")
 
 
 def classify(paths: list[str], *, full: bool = False) -> dict[str, bool]:
@@ -21,12 +21,23 @@ def classify(paths: list[str], *, full: bool = False) -> dict[str, bool]:
             scopes.update(dict.fromkeys(SCOPES, True))
         elif path == "docs/PLAN.md":
             # The Wrapped contract test reads this document.
-            scopes["python"] = True
+            scopes["python"] = scopes["docs"] = True
         elif (
-            path.startswith(("docs/", ".github/ISSUE_TEMPLATE/"))
-            or path.endswith(".md")
-            or path in {"LICENSE", ".github/dependabot.yml"}
+            path.endswith(".md")
+            or path
+            in {
+                "scripts/check_markdown_links.py",
+            }
+            or path.startswith("tests/fixtures/markdown_links/")
         ):
+            # Markdown links and the checker's own fixtures are checked by docs-links.
+            scopes["docs"] = True
+            if path.startswith(("tests/", "scripts/")):
+                scopes["python"] = True
+        elif path.startswith(("docs/", ".github/ISSUE_TEMPLATE/")) or path in {
+            "LICENSE",
+            ".github/dependabot.yml",
+        }:
             continue
         elif path.startswith("web/"):
             scopes["web"] = True
