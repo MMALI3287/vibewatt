@@ -37,6 +37,15 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           FULL: ${{ inputs.full || false }}
         run: python3 scripts/ci_scope.py
+      - if: steps.scope.outputs.docs == 'true'
+        name: Check Markdown links
+        run: |
+          python3 scripts/check_markdown_links.py
+          python3 scripts/check_markdown_links.py tests/fixtures/markdown_links/valid
+          if python3 scripts/check_markdown_links.py tests/fixtures/markdown_links/broken; then
+            echo "expected broken fixture to fail" >&2
+            exit 1
+          fi
       - if: steps.scope.outputs.python == 'true' || steps.scope.outputs.web == 'true'
         uses: astral-sh/setup-uv@v7
         with:
