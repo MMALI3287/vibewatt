@@ -12,6 +12,14 @@ test("date presets use the server report day and preserve other filters", async 
   await expect(page.locator('select[name="metric"]')).toHaveValue("tokens");
   await page.reload();
   await expect(page.locator('input[name="from"]')).toHaveValue("2024-02-26");
+  await expect(page.getByLabel("Date preset", { exact: true })).toHaveValue("week");
+  await page.goBack();
+  await expect(page.locator('input[name="from"]')).toHaveValue("");
+  await expect(page.getByLabel("Date preset", { exact: true })).toHaveValue("all");
+  await page.goForward();
+  await expect(page.getByLabel("Date preset", { exact: true })).toHaveValue("week");
+  await page.locator('input[name="to"]').fill("2024-03-02");
+  await expect(page.getByLabel("Date preset", { exact: true })).toHaveValue("custom");
   await page.getByLabel("Date preset", { exact: true }).selectOption("all");
   await expect(page.locator('input[name="from"]')).toHaveValue("");
 });

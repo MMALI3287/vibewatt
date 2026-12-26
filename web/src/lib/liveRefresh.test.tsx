@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { canLiveRefresh, setRefreshPaused, useLiveRefresh } from "./liveRefresh";
-import { datePreset } from "../components/FilterBar";
+import { datePreset, matchingPreset } from "../components/FilterBar";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => vi.restoreAllMocks());
@@ -14,6 +14,20 @@ describe("report date presets", () => {
     expect(datePreset("week", "2024-03-03")).toEqual({ from: "2024-02-26", to: "2024-03-03" });
     expect(datePreset("month", "2024-02-29")).toEqual({ from: "2024-02-01", to: "2024-02-29" });
     expect(datePreset("all", "2026-01-03")).toEqual({ from: null, to: null });
+  });
+
+  it("names the preset an effective range matches, and custom otherwise", () => {
+    expect(matchingPreset(null, null, "2026-01-03")).toBe("all");
+    expect(matchingPreset("2026-01-03", "2026-01-03", "2026-01-03")).toBe("today");
+    expect(matchingPreset("2025-12-28", "2026-01-03", "2026-01-03")).toBe("week");
+    expect(matchingPreset("2024-02-01", "2024-02-29", "2024-02-29")).toBe("month");
+    // A week that crosses a month boundary still matches the week preset.
+    expect(matchingPreset("2025-12-26", "2026-01-01", "2026-01-01")).toBe("week");
+    // The server's today advancing must not rewrite the range: same dates, now custom.
+    expect(matchingPreset("2025-12-28", "2026-01-03", "2026-01-04")).toBe("custom");
+    // A hand-picked range, and a half-open one, are custom.
+    expect(matchingPreset("2026-01-01", "2026-01-02", "2026-01-03")).toBe("custom");
+    expect(matchingPreset("2026-01-01", null, "2026-01-03")).toBe("custom");
   });
 });
 

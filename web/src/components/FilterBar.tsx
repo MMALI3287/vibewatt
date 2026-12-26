@@ -25,14 +25,18 @@ export function FilterBar() {
     <form className="filters" aria-label="Filters" onSubmit={(e) => e.preventDefault()}>
       <label>
         Date preset
-        <select aria-label="Date preset" value="" disabled={!context.data} onChange={event => {
-          if (context.data) update(datePreset(event.target.value, context.data.today));
+        <select aria-label="Date preset" value={context.data ? matchingPreset(filters.from, filters.to, context.data.today) : ""} disabled={!context.data} onChange={event => {
+          const value = event.target.value;
+          // "custom" is a label for a manual range, not something to apply.
+          if (!context.data || value === "custom") return;
+          update(datePreset(value, context.data.today));
         }}>
           <option value="">Choose range</option>
           <option value="today">Today</option>
           <option value="week">Last 7 days</option>
           <option value="month">This month</option>
           <option value="all">All time</option>
+          <option value="custom">Custom range</option>
         </select>
       </label>
       <label>
@@ -138,4 +142,21 @@ export function datePreset(preset: string, today: string): { from: string | null
   if (preset === "week") day.setUTCDate(day.getUTCDate() - 6);
   if (preset === "month") day.setUTCDate(1);
   return { from: day.toISOString().slice(0, 10), to: today };
+}
+
+export type DatePresetValue = "today" | "week" | "month" | "all" | "custom";
+
+/**
+ * Which preset the effective range exactly equals, computed from the report's
+ * today. Only an exact match is named: a range is shown as "custom" (never
+ * relabelled or rewritten) once the server's today moves past it. Presets are
+ * checked narrowest first, so an ambiguous day (the 7th, where a week and the
+ * month start together) reads as the shorter one.
+ */
+export function matchingPreset(from: string | null, to: string | null, today: string): DatePresetValue {
+  for (const preset of ["today", "week", "month", "all"] as const) {
+    const range = datePreset(preset, today);
+    if (range.from === from && range.to === to) return preset;
+  }
+  return "custom";
 }
