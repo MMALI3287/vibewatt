@@ -4,6 +4,7 @@ import { toQuery, type Filters } from "../lib/filters";
 import { getAccountPreference } from "../lib/account";
 
 export type Summary = components["schemas"]["SummaryOut"];
+export type SyncResult = components["schemas"]["SyncResultOut"];
 export type Bucket = components["schemas"]["BucketOut"];
 export type Quota = components["schemas"]["QuotaOut"];
 export type Health = components["schemas"]["HealthOut"];
@@ -83,8 +84,10 @@ export async function getLocalContext() {
   return unwrap(await api.GET("/api/context"));
 }
 
-export async function postSync() {
-  return unwrap(await api.POST("/api/sync"));
+export async function postSync(): Promise<SyncResult> {
+  // The operation also documents an NDJSON stream variant; this call asks for
+  // the plain JSON body, which is SyncResultOut.
+  return unwrap(await api.POST("/api/sync")) as SyncResult;
 }
 
 export type Session = components["schemas"]["SessionOut"];

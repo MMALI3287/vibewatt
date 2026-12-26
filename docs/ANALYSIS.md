@@ -61,7 +61,10 @@ normalized with the producer's Windows or POSIX rules, whatever the host OS.
 - **Active block.** Local burn rate for the current 5-hour block. It is never
   converted into account-wide utilization.
 
-Alerts are dashboard evidence, not desktop notifications or webhooks.
+Alerts are dashboard evidence, not desktop notifications or webhooks. The
+dashboard can additionally show optional browser notifications for warnings
+while its tab is visible and online ([NOTIFICATIONS.md](NOTIFICATIONS.md));
+there is no desktop notification daemon.
 
 ## Wrapped
 
