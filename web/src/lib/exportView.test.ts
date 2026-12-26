@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createExportView, exportDashboardPng } from "./exportView";
+import { selectAccount } from "./account";
+import { createExportView, csvExportUrl, exportDashboardCsv, exportDashboardPng, exportFileName } from "./exportView";
 
 vi.mock("html-to-image", () => ({ toCanvas: vi.fn() }));
 
 afterEach(() => {
   document.body.replaceChildren();
   window.history.replaceState({}, "", "/");
+  selectAccount(null);
+  vi.unstubAllGlobals();
 });
 
 function dashboard() {
@@ -68,5 +71,43 @@ describe("dashboard PNG export", () => {
     await expect(exportDashboardPng(app, { projects: [], includeProjectNames: false })).rejects.toThrow(/too large/i);
     expect(document.querySelector(".dashboard-export-host")).toBeNull();
     vi.restoreAllMocks();
+  });
+});
+
+describe("dashboard CSV export", () => {
+  it("keeps the dashboard filters, asks for CSV and leaves out the session search", () => {
+    expect(csvExportUrl("?from=2026-11-01&to=2026-11-30&source=codex&project=demo&model=opus&metric=tokens&q=retry"))
+      .toBe("/api/export?from=2026-11-01&to=2026-11-30&source=codex&project=demo&model=opus&metric=tokens&format=csv");
+  });
+
+  it("omits default filters so the bare view exports everything", () => {
+    expect(csvExportUrl("")).toBe("/api/export?format=csv");
+  });
+
+  it("names the download after the current view", () => {
+    expect(exportFileName("/sessions", "csv")).toBe("vibewatt-sessions.csv");
+    expect(exportFileName("/", "png")).toBe("vibewatt-overview.png");
+  });
+
+  it("fetches the CSV for the selected account", async () => {
+    selectAccount("work");
+    const fetchMock = vi.fn(async () => new Response("date,model\n2026-11-01,opus", {
+      status: 200,
+      headers: { "content-type": "text/csv" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const blob = await exportDashboardCsv("?source=codex");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/export?source=codex&format=csv", {
+      headers: { "X-Vibewatt-Account": "work" },
+    });
+    expect(blob.type).toBe("text/csv");
+  });
+
+  it("reports a failed export instead of downloading an error page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 500 })));
+
+    await expect(exportDashboardCsv("/")).rejects.toThrow(/CSV export failed \(500\)/);
   });
 });

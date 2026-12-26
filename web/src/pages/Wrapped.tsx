@@ -20,11 +20,16 @@ export function Wrapped() {
   const query = useQuery({ queryKey: ["wrapped", year, filters.source, filters.project, filters.model],
     queryFn: () => getWrapped(year, filters), enabled: valid, placeholderData: keepPreviousData });
   const [draft, setDraft] = useState<string | null>(null);
+  const isYear = (n: number) => Number.isInteger(n) && n >= 1970 && n <= 9998;
+  // Empty drops the override; a valid year applies; anything else stays in the
+  // input so a half-typed number is never thrown away by a blur or Enter.
+  const draftInvalid = draft !== null && draft !== "" && !isYear(Number(draft));
   const commit = () => {
-    if (draft === null) return;
+    if (draft === null || draftInvalid) return;
     const next = new URLSearchParams(params);
-    if (draft) next.set("year", draft);
-    setParams(next);
+    if (draft) next.set("year", String(Number(draft))); else next.delete("year");
+    // Keep source/project/model (and q) as they are; only the year changes.
+    if (next.toString() !== params.toString()) setParams(next);
     setDraft(null);
   };
   if (!valid) return <section className="state" role="alert"><h1>Invalid year</h1><p>Choose a year from 1970 to 9998.</p>
@@ -52,6 +57,7 @@ export function Wrapped() {
     <h1>{data.year} Wrapped</h1>
     <label>Year <input aria-label="Wrapped year" type="number" min="1970" max="9998"
       value={draft ?? String(data.year)} onChange={event => setDraft(event.target.value)}
+      aria-invalid={draftInvalid}
       onBlur={commit} onKeyDown={event => { if (event.key === "Enter") commit(); }} /></label>
     {query.isFetching && <p role="status" className="muted">Loading {year ?? "the current year"}…</p>}
     <p>The year uses {data.timezone}. Source, project and model filters apply. Date-range filters are replaced by the selected calendar year.</p>

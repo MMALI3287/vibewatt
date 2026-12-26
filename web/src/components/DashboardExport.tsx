@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getSessionFacets } from "../api/client";
 import { getAccountPreference } from "../lib/account";
-import { exportDashboardPng, STALE_EXPORT } from "../lib/exportView";
+import { exportDashboardCsv, exportDashboardPng, exportFileName, STALE_EXPORT } from "../lib/exportView";
 import "./DashboardExport.css";
 
 /** The part of the view an export must not straddle: route, filters and account. */
@@ -13,6 +13,15 @@ export function DashboardExport() {
   const [includeProjectNames, setIncludeProjectNames] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  function downloadBlob(blob: Blob, extension: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = exportFileName(window.location.pathname, extension);
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   async function download() {
     setBusy(true);
@@ -30,15 +39,18 @@ export function DashboardExport() {
         catch { throw new Error("Project names could not be loaded. Retry before exporting with names masked."); }
         if (!stillCurrent()) throw new Error(STALE_EXPORT);
       }
-      const blob = await exportDashboardPng(app, { projects, includeProjectNames, stillCurrent });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `vibewatt-${window.location.pathname.split("/").filter(Boolean)[0] || "overview"}.png`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(await exportDashboardPng(app, { projects, includeProjectNames, stillCurrent }), "png");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "PNG export failed. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function downloadCsv() {
+    setBusy(true);
+    setError("");
+    try { downloadBlob(await exportDashboardCsv(), "csv"); }
+    catch (failure) {
+      setError(failure instanceof Error ? failure.message : "CSV export failed. Please try again.");
     } finally { setBusy(false); }
   }
 
@@ -46,6 +58,7 @@ export function DashboardExport() {
     <label><input type="checkbox" checked={includeProjectNames} disabled={busy}
       onChange={event => setIncludeProjectNames(event.target.checked)} />Include project names</label>
     <button type="button" disabled={busy} onClick={() => void download()}>{busy ? "Exporting…" : "Export PNG"}</button>
+    <button type="button" disabled={busy} onClick={() => void downloadCsv()}>{busy ? "Exporting…" : "Download CSV"}</button>
     {error && <span role="alert">{error}</span>}
   </div>;
 }
