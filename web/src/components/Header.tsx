@@ -6,6 +6,7 @@ import { useTheme } from "../lib/theme";
 import { selectAccount, useAccountPreference } from "../lib/account";
 import { DashboardExport } from "./DashboardExport";
 import { BrowserNotifications } from "./BrowserNotifications";
+import { CopyLink } from "./CopyLink";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 
 const NAV = [
@@ -76,6 +77,7 @@ export function Header() {
       </form>
       <div className="header-actions">
         <DashboardExport />
+        <CopyLink />
         <BrowserNotifications accountId={accounts.data?.selected} />
         <ShortcutsDialog />
         {accounts.data && <select aria-label="Account" value={accounts.data.selected} style={{ maxWidth: "10rem" }}

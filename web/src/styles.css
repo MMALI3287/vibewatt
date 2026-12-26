@@ -114,6 +114,7 @@ h1 { margin: 0; font-size: 24px; }
 .session-dialog { width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; background: var(--s0); color: var(--tp); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; }
 .session-dialog::backdrop { background: var(--backdrop); }
 .session-dialog h2 { overflow-wrap: anywhere; }
+.session-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .shortcuts-dialog { width: min(420px, calc(100vw - 32px)); background: var(--s0); color: var(--tp); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; }
 .shortcuts-dialog::backdrop { background: var(--backdrop); }
 .shortcuts-dialog h2 { margin: 0 0 12px; font-size: 16px; }
@@ -182,6 +183,8 @@ h1 { margin: 0; font-size: 24px; }
 
 .header-search { display: flex; gap: 6px; min-width: 0; max-width: 100%; }
 .header-search input { min-width: 0; width: 12em; max-width: 100%; }
+.copy-link-input { width: 16em; max-width: 100%; }
+.copy-link-status { max-width: 24em; overflow-wrap: anywhere; }
 .sync-status { max-width: 24em; overflow-wrap: anywhere; }
 .provenance { overflow-wrap: anywhere; }
 
