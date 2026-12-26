@@ -510,7 +510,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--include-titles", action="store_true", help="export: include session titles"
     )
     p.add_argument(
-        "--json", action="store_true", help="status/quota: versioned JSON output"
+        "--json",
+        action="store_true",
+        help="status/quota: versioned snapshot JSON (the json command prints all data)",
     )
     p.add_argument(
         "--source",
@@ -554,7 +556,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--offline", action="store_true", help="never fetch pricing")
     p.add_argument(
-        "--out", metavar="PATH", help="write csv/json here instead of stdout"
+        "--out",
+        metavar="PATH",
+        help="json/csv/status/quota: write to PATH instead of stdout; export: the .vwx archive",
     )
     p.add_argument("--host", default="127.0.0.1", help="serve: bind address")
     p.add_argument("--port", type=int, default=8777, help="serve: port")
