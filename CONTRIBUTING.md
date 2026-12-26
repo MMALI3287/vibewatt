@@ -62,8 +62,9 @@ The demo generates six weeks of made-up **Claude Code** transcripts. It isolates
 the standard configuration/provider paths and the SQLite store in a new temporary directory,
 turns on offline mode and disables quota fetching. Its displayed usage is
 synthetic, not activity from your accounts. Each launch seeds a fresh temporary
-store; the script does not remove that directory on exit. Do not use the demo
-store to retain real usage history.
+store, and the directory is removed when the server exits (including Ctrl+C or a
+startup failure); pass `--keep-data` to keep it and print its path for debugging.
+Do not use the demo store to retain real usage history.
 
 These servers have different purposes:
 
