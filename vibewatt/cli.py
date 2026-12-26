@@ -875,7 +875,9 @@ def _main(args, cfg) -> int:
         from . import store
 
         with store.connect() as conn:
-            stored = conn.execute("SELECT value FROM meta WHERE key='sync_tz'").fetchone()
+            stored = conn.execute(
+                "SELECT value FROM meta WHERE key='sync_tz'"
+            ).fetchone()
             has_usage = conn.execute("SELECT 1 FROM turns LIMIT 1").fetchone()
         if has_usage and stored and stored[0] != configmod.zone_id(tz):
             raise SystemExit(

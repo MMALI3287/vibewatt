@@ -540,7 +540,9 @@ def test_an_unrelated_startup_failure_is_not_dressed_up_as_a_port_conflict(monke
     assert raised.value.errno == errno.EACCES
 
 
-def test_retained_only_skips_discovery_and_matches_the_normal_output(logs, monkeypatch, capsys):
+def test_retained_only_skips_discovery_and_matches_the_normal_output(
+    logs, monkeypatch, capsys
+):
     common = ["json", "--offline", "--no-quota", "--tz", "utc"]
     assert cli.main(common) == 0
     normal = capsys.readouterr().out
@@ -558,11 +560,16 @@ def test_retained_only_refuses_buckets_from_another_timezone(logs, capsys):
     capsys.readouterr()
 
     with pytest.raises(SystemExit) as exit:
-        cli.main(["json", "--retained-only", "--offline", "--no-quota", "--tz", "Asia/Tokyo"])
+        cli.main(
+            ["json", "--retained-only", "--offline", "--no-quota", "--tz", "Asia/Tokyo"]
+        )
 
     assert "vibewatt sync" in str(exit.value)
 
 
 def test_retained_only_on_an_empty_store_is_not_an_error(capsys):
-    assert cli.main(["json", "--retained-only", "--offline", "--no-quota", "--tz", "utc"]) == 0
+    assert (
+        cli.main(["json", "--retained-only", "--offline", "--no-quota", "--tz", "utc"])
+        == 0
+    )
     assert json.loads(capsys.readouterr().out)["by_day"] == {}
