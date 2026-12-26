@@ -60,7 +60,9 @@ def test_an_oversized_real_listing_is_rejected_before_the_store(tmp_path, monkey
     assert str(cloud.MAX_LISTING_SESSIONS) in str(exit.value)
 
 
-def test_the_exact_byte_boundary_is_accepted_and_one_more_is_rejected(tmp_path, monkeypatch):
+def test_the_exact_byte_boundary_is_accepted_and_one_more_is_rejected(
+    tmp_path, monkeypatch
+):
     monkeypatch.setattr(cloud, "MAX_LISTING_BYTES", 64)
     path = tmp_path / "bytes.json"
     content = '{"ccr": []}'
@@ -80,13 +82,19 @@ def test_the_exact_byte_boundary_is_accepted_and_one_more_is_rejected(tmp_path, 
 
 @pytest.mark.parametrize(
     "wrap",
-    [lambda entries: entries, lambda entries: {"data": entries}, lambda entries: {"ccr": entries},
-     lambda entries: {"ccr": {"data": entries}}],
+    [
+        lambda entries: entries,
+        lambda entries: {"data": entries},
+        lambda entries: {"ccr": entries},
+        lambda entries: {"ccr": {"data": entries}},
+    ],
 )
 def test_envelope_forms_are_accepted(wrap, tmp_path, capsys):
     entry = {
         "id": "one",
-        "external_metadata": {"usage": {"input_tokens": 1, "output_tokens": 1, "cost_usd": 0.5}},
+        "external_metadata": {
+            "usage": {"input_tokens": 1, "output_tokens": 1, "cost_usd": 0.5}
+        },
     }
     path = tmp_path / "sessions.json"
     path.write_text(json.dumps(wrap([entry])), encoding="utf-8")
@@ -111,18 +119,34 @@ def test_invalid_input_is_a_readable_error(content, message, tmp_path):
 def test_reharvesting_is_idempotent_and_keeps_the_reason_counts(tmp_path, capsys):
     entry = {
         "id": "dup",
-        "external_metadata": {"usage": {"input_tokens": 1, "output_tokens": 1, "cost_usd": 0.5}},
+        "external_metadata": {
+            "usage": {"input_tokens": 1, "output_tokens": 1, "cost_usd": 0.5}
+        },
     }
     path = tmp_path / "sessions.json"
     path.write_text(
-        json.dumps([entry, {"id": "no-usage"}, {"external_metadata": {"usage": {"input_tokens": 1}}}]),
+        json.dumps(
+            [
+                entry,
+                {"id": "no-usage"},
+                {"external_metadata": {"usage": {"input_tokens": 1}}},
+            ]
+        ),
         encoding="utf-8",
     )
 
     assert run(path) == 0
-    assert "harvested 1 session(s), skipped 1 with no usage block, 1 without an id" in capsys.readouterr().out
+    assert (
+        "harvested 1 session(s), skipped 1 with no usage block, 1 without an id"
+        in capsys.readouterr().out
+    )
     assert run(path) == 0
     assert "harvested 1 session(s)" in capsys.readouterr().out
 
     with store.connect() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM sessions WHERE harvested=1").fetchone()[0] == 1
+        assert (
+            conn.execute("SELECT COUNT(*) FROM sessions WHERE harvested=1").fetchone()[
+                0
+            ]
+            == 1
+        )

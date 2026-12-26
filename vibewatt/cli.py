@@ -565,7 +565,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="your monthly plan price, to show API-equivalent savings",
     )
     p.add_argument(
-        "--file", metavar="PATH", help="harvest: a session listing JSON to ingest (up to 16 MB, 10,000 sessions)"
+        "--file",
+        metavar="PATH",
+        help="harvest: a session listing JSON to ingest (up to 16 MB, 10,000 sessions)",
     )
     return p
 
