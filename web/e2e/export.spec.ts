@@ -77,3 +77,65 @@ test("PNG requires complete masking facets unless project names are explicitly i
   await page.getByRole("button", { name: "Export PNG", exact: true }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("vibewatt-projects.png");
 });
+
+test("a route change while masking data loads cancels the export", async ({ page }) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/session-facets", async route => { await pending; await route.continue(); });
+  await page.goto("/");
+  let downloads = 0;
+  page.on("download", () => downloads++);
+
+  await page.getByRole("button", { name: "Export PNG", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Exporting…", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Sessions" }).click();
+  await expect(page).toHaveURL(/\/sessions/);
+  release();
+
+  await expect(page.locator(".dashboard-export-controls [role=alert]")).toContainText("The view changed");
+  await expect(page.locator(".dashboard-export")).toHaveCount(0);
+  expect(downloads).toBe(0);
+});
+
+test("a route change while fonts load cancels the export", async ({ page }) => {
+  await page.addInitScript(() => {
+    const ready = new Promise<void>(resolve => { (window as unknown as { releaseFonts: () => void }).releaseFonts = resolve; });
+    Object.defineProperty(document.fonts, "ready", { configurable: true, get: () => ready });
+  });
+  await page.goto("/");
+  let downloads = 0;
+  page.on("download", () => downloads++);
+
+  await page.getByRole("button", { name: "Export PNG", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Exporting…", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Models" }).click();
+  await page.evaluate(() => (window as unknown as { releaseFonts: () => void }).releaseFonts());
+
+  await expect(page.locator(".dashboard-export-controls [role=alert]")).toContainText("The view changed");
+  await expect(page.locator(".dashboard-export")).toHaveCount(0);
+  expect(downloads).toBe(0);
+});
+
+test("an account switch while masking data loads never downloads", async ({ page }) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/session-facets", async route => { await pending; await route.continue(); });
+  await page.route("**/api/accounts", route => {
+    const account = route.request().headers()["x-vibewatt-account"] ?? "one";
+    return route.fulfill({ json: { selected: account, accounts: ["one", "two"] } });
+  });
+  await page.goto("/");
+  let downloads = 0;
+  page.on("download", () => downloads++);
+
+  await page.getByRole("button", { name: "Export PNG", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Exporting…", exact: true })).toBeVisible();
+  await page.locator("header").getByLabel("Account").selectOption("two");
+
+  // The account switch remounts the view; the old export must be discarded.
+  await expect(page.getByRole("button", { name: "Export PNG", exact: true })).toBeEnabled();
+  release();
+  await page.waitForTimeout(500);
+  expect(downloads).toBe(0);
+  await expect(page.locator(".dashboard-export")).toHaveCount(0);
+});

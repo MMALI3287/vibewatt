@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { getSessionFacets } from "../api/client";
-import { exportDashboardCsv, exportDashboardPng, exportFileName } from "../lib/exportView";
+import { getAccountPreference } from "../lib/account";
+import { exportDashboardCsv, exportDashboardPng, exportFileName, STALE_EXPORT } from "../lib/exportView";
 import "./DashboardExport.css";
+
+/** The part of the view an export must not straddle: route, filters and account. */
+function viewIdentity(): string {
+  return `${window.location.href}\n${getAccountPreference().account ?? ""}`;
+}
 
 export function DashboardExport() {
   const [includeProjectNames, setIncludeProjectNames] = useState(false);
@@ -20,6 +26,10 @@ export function DashboardExport() {
   async function download() {
     setBusy(true);
     setError("");
+    // Facets and fonts are awaited before the DOM is cloned; a route, filter or
+    // account change in that time must not mix two selections into one export.
+    const identity = viewIdentity();
+    const stillCurrent = () => viewIdentity() === identity;
     try {
       const app = document.querySelector<HTMLElement>(".app");
       if (!app) throw new Error("The dashboard is not ready to export.");
@@ -27,8 +37,9 @@ export function DashboardExport() {
       if (!includeProjectNames) {
         try { projects = (await getSessionFacets()).projects; }
         catch { throw new Error("Project names could not be loaded. Retry before exporting with names masked."); }
+        if (!stillCurrent()) throw new Error(STALE_EXPORT);
       }
-      downloadBlob(await exportDashboardPng(app, { projects, includeProjectNames }), "png");
+      downloadBlob(await exportDashboardPng(app, { projects, includeProjectNames, stillCurrent }), "png");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "PNG export failed. Please try again.");
     } finally { setBusy(false); }
