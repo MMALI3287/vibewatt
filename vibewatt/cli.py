@@ -439,7 +439,7 @@ def sessions_report(args, cfg, tz) -> int:
     from . import store
 
     with store.connect() as conn:
-        rows = store.sessions(conn, limit=40)
+        rows = store.sessions(conn, limit=args.limit)
 
     if not rows:
         print("  no sessions yet - run 'vibewatt sync' and 'vibewatt harvest' first")
@@ -457,6 +457,22 @@ def sessions_report(args, cfg, tz) -> int:
         )
     print()
     return 0
+
+
+SESSIONS_LIMIT_MAX = 500
+
+
+def _sessions_limit(value: str) -> int:
+    """The sessions listing row count: a bounded positive integer."""
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+    if not 1 <= number <= SESSIONS_LIMIT_MAX:
+        raise argparse.ArgumentTypeError(
+            f"must be from 1 to {SESSIONS_LIMIT_MAX} (default 40), got {number}"
+        )
+    return number
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -518,6 +534,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="hour (0-23) a day starts at, so late nights count as one day",
     )
     p.add_argument("--weeks", type=int, help="heatmap width in weeks")
+    p.add_argument(
+        "--limit",
+        type=_sessions_limit,
+        metavar="N",
+        default=40,
+        help="sessions: max rows, 1-500 (default 40)",
+    )
     p.add_argument(
         "--session-hours", type=int, help="rate-limit window length (default 5)"
     )

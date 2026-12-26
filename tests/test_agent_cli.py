@@ -44,6 +44,27 @@ def test_future_schema_is_an_actionable_cli_error(future_store, monkeypatch, cap
     assert future_store.read_bytes() == before
 
 
+def test_sessions_limit_is_passed_to_the_store(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(
+        store, "sessions", lambda conn, limit=40, **kwargs: seen.append(limit) or []
+    )
+
+    assert cli.main(["sessions", "--offline", "--tz", "utc", "--limit", "7"]) == 1
+    assert seen == [7]
+    assert cli.main(["sessions", "--offline", "--tz", "utc"]) == 1
+    assert seen == [7, 40]
+    assert "no sessions yet" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "501", "many"])
+def test_sessions_limit_rejects_bad_values(value, capsys):
+    with pytest.raises(SystemExit) as exit:
+        cli.main(["sessions", "--offline", "--tz", "utc", "--limit", value])
+    assert exit.value.code == 2
+    assert "--limit" in capsys.readouterr().err
+
+
 def test_status_json_is_store_only(monkeypatch, capsys):
     def forbidden(*args, **kwargs):
         raise AssertionError("must not discover logs or access network")
