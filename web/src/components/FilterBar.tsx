@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getReportContext, getSessionFacets, getSummary } from "../api/client";
-import { DEFAULT_FILTERS, toSource, useFilters, type Metric } from "../lib/filters";
+import { DEFAULT_FILTERS, sourceLabel, toSource, useFilters, type Metric } from "../lib/filters";
 
 // Options come from the unfiltered summary so picking one value never hides the others.
 export function FilterBar() {
@@ -16,6 +16,10 @@ export function FilterBar() {
   const sources = merge(keys(options.data?.by_source), facets.data?.sources);
   const projects = merge(keys(options.data?.by_project), facets.data?.projects);
   const models = merge(keys(options.data?.by_model), facets.data?.models);
+  // ISO days compare as strings. Equal dates are a valid one-day range; a
+  // reversed one is kept as entered (the server is the final authority) and
+  // only explained here.
+  const reversed = filters.from !== null && filters.to !== null && filters.from > filters.to;
 
   return (
     <form className="filters" aria-label="Filters" onSubmit={(e) => e.preventDefault()}>
@@ -41,6 +45,8 @@ export function FilterBar() {
           type="date"
           name="from"
           value={filters.from ?? ""}
+          aria-invalid={reversed || undefined}
+          aria-describedby={reversed ? "date-range-error" : undefined}
           onChange={(e) => update({ from: e.target.value || null })}
         />
       </label>
@@ -50,17 +56,23 @@ export function FilterBar() {
           type="date"
           name="to"
           value={filters.to ?? ""}
+          aria-invalid={reversed || undefined}
+          aria-describedby={reversed ? "date-range-error" : undefined}
           onChange={(e) => update({ to: e.target.value || null })}
         />
       </label>
+      {reversed && <span id="date-range-error" role="alert" className="field-error">
+        From {filters.from} is after To {filters.to}. The dates stay as entered; fix one of them to load data. The
+        server rejects a reversed range.
+      </span>}
       <label>
-        Surface
+        Provider / surface
         <select name="source" value={filters.source} onChange={(e) => update({ source: toSource(e.target.value) })}>
-          <option value="all">All providers</option>
-          <option value="claude">All Claude surfaces</option>
+          <option value="all">{sourceLabel("all")}</option>
+          <option value="claude">{sourceLabel("claude")}</option>
           {withCurrent(sources, filters.source === "all" || filters.source === "claude" ? null : filters.source).map((s) => (
             <option key={s} value={s}>
-              {s}
+              {sourceLabel(s)}
             </option>
           ))}
         </select>

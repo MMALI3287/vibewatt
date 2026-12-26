@@ -9,6 +9,23 @@ const isSource = (v: string | null): v is Source => v !== null && (SOURCES as re
 /** A select or URL value as a Source; anything the API would reject means all. */
 export const toSource = (v: string | null): Source => (isSource(v) ? v : "all");
 
+// Display names for the values above. The values themselves stay in the URL and the API.
+const SOURCE_LABELS: Record<string, string> = {
+  all: "All providers",
+  claude: "All Claude surfaces",
+  "claude-code": "Claude Code",
+  cowork: "Cowork",
+  codex: "Codex",
+  copilot: "Copilot Chat",
+  antigravity: "Antigravity",
+  web: "Web",
+};
+
+/** A readable name for a source value; an unknown value stays visible as itself. */
+export function sourceLabel(source: string): string {
+  return SOURCE_LABELS[source] ?? source;
+}
+
 export interface Filters {
   from: string | null;
   to: string | null;

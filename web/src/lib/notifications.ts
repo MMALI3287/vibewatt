@@ -2,6 +2,8 @@ import type { components } from "../api/schema";
 
 export type NotificationAlert = components["schemas"]["AlertOut"];
 export const NOTIFICATION_COOLDOWN = 6 * 60 * 60 * 1000;
+/** Receipts kept per account besides the alerts still in the current list. */
+export const SEEN_LIMIT = 200;
 
 export interface NotificationState {
   enabled: boolean;
@@ -47,6 +49,19 @@ export function selectNotifications(alerts: NotificationAlert[], state: Notifica
   });
 }
 
+/**
+ * The receipts to keep: every alert still in the current list, so an active alert
+ * is never delivered again just because its receipt aged out, plus the newest
+ * `limit` others (the array is in delivery order). The state shape is unchanged,
+ * so a state written by an older version is read as it is and shrinks on the next
+ * delivery - no migration step.
+ */
+export function boundSeen(seen: string[], active: Iterable<string>, limit = SEEN_LIMIT): string[] {
+  const activeIds = new Set(active);
+  const newest = Math.max(0, seen.length - limit);
+  return seen.filter((id, index) => index >= newest || activeIds.has(id));
+}
+
 export function deliverNotifications(alerts: NotificationAlert[], state: NotificationState, now: number,
   deliver: (alert: NotificationAlert) => boolean): NotificationState {
   const next = { ...state, seen: [...state.seen], kinds: { ...state.kinds } };
@@ -55,6 +70,8 @@ export function deliverNotifications(alerts: NotificationAlert[], state: Notific
     next.seen.push(alert.id);
     next.kinds[alert.kind] = now;
   }
+  // Growth is bounded, but an alert still in the list keeps its receipt.
+  next.seen = boundSeen(next.seen, alerts.map(alert => alert.id));
   return next;
 }
 

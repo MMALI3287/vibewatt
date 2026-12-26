@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canLiveRefresh, useLiveRefresh } from "./liveRefresh";
+import { canLiveRefresh, setRefreshPaused, useLiveRefresh } from "./liveRefresh";
 import { datePreset, matchingPreset } from "../components/FilterBar";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -69,5 +69,31 @@ describe("bounded live refresh", () => {
     await act(async () => vi.advanceTimersByTime(60_000));
     expect(invalidate).toHaveBeenCalledTimes(2);
     vi.useRealTimers(); client.clear();
+  });
+  it("pausing stops the ticks, and resuming refreshes once then ticks", async () => {
+    vi.useFakeTimers();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue();
+    const visible = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const element = document.createElement("div");
+    const root = createRoot(element);
+    function Live() { useLiveRefresh(); return null; }
+    await act(async () => root.render(<QueryClientProvider client={client}><Live /></QueryClientProvider>));
+
+    await act(async () => setRefreshPaused(true));
+    await act(async () => vi.advanceTimersByTime(180_000));
+    expect(invalidate).not.toHaveBeenCalled();
+
+    // Resuming catches up once under the same rules, then the timer continues.
+    await act(async () => setRefreshPaused(false));
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(invalidate).toHaveBeenCalledTimes(2);
+
+    await act(async () => root.unmount());
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    visible.mockRestore(); online.mockRestore(); vi.useRealTimers(); client.clear();
   });
 });

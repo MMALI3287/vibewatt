@@ -28,6 +28,30 @@ uvx vibewatt doctor       # what it can and cannot see on this machine
 To keep it: `uv tool install vibewatt` (or `pipx install vibewatt`). The first run
 reads your logs into a local SQLite store. Later runs only read what changed.
 
+### Upgrading
+
+```bash
+uv tool upgrade vibewatt   # for `uv tool install vibewatt`
+pipx upgrade vibewatt      # for `pipx install vibewatt`
+```
+
+`uvx vibewatt` is a one-off run, not an installation: uvx caches the environment
+and does not upgrade it for you, so a cached copy can stay on an older version.
+Ask for a fresh look with `uvx --refresh vibewatt ...`, or clear the cache with
+`uv cache clean vibewatt`. `upgrade` only applies to a persistent install.
+
+Check the version in the environment you actually use, since a one-off and an
+installed `vibewatt` can differ:
+
+```bash
+vibewatt --version
+```
+
+Your local store stays where it is: an older database is migrated when the new
+version opens it (a pre-migration backup is written first). Release notes:
+[CHANGELOG.md](https://github.com/MMALI3287/vibewatt/blob/master/CHANGELOG.md).
+Python 3.11 or newer is still required.
+
 ## Run the dashboard without opening a browser
 
 For a terminal or remote session, start the normal dashboard without automatic
@@ -146,6 +170,24 @@ allowance, whichever surface spent it. Codex and Copilot plan readings show in
 their own meters and never mix with Claude's. Everything else is labelled with what it
 covers. Anything vibewatt cannot see, it says so rather than reporting zero.
 
+### Accounts on this machine
+
+The account selector in the header separates local evidence; it is not a login.
+vibewatt reads the account the tools on this machine are already signed in with
+(Claude Code's OAuth account, or Codex's account id) and labels its data with that
+UUID, for example `3f2a6c1e-9b7d-4e2a-8c5f-1a2b3c4d5e6f`. When no signed-in
+identity can be read, the account is **Unknown account**.
+
+Choosing an entry only changes which account's data the dashboard asks for. It
+does not sign you in, change the identity on disk, or move history: every stored
+row keeps the account and machine that recorded it, so switching back shows the
+same figures, and a later login does not reattribute earlier evidence. The
+choice is kept in this browser's storage; if storage is blocked, it works for
+the current tab only and a notice says it lasts until reload.
+
+The selector lists accounts with local data, not everything a plan covers. See
+[what it covers](#what-it-covers) for the retained local rules.
+
 ## Features
 
 - **Dashboard:** hero figures, plan meters with pace and a projected range at
@@ -167,6 +209,7 @@ covers. Anything vibewatt cannot see, it says so rather than reporting zero.
   show, with the reasons.
 - **Terminal, JSON and CSV** output plus `vibewatt statusline` for Claude Code's
   status bar.
+- **Optional browser notifications:** warning alerts while this dashboard tab is visible and online, at most one per kind every six hours, with per-account receipts; see [docs/NOTIFICATIONS.md](https://github.com/MMALI3287/vibewatt/blob/master/docs/NOTIFICATIONS.md)
 - **Accessible:** keyboard navigation, WCAG AA contrast and both themes are tested.
 
 ## Why the numbers are right
@@ -204,7 +247,7 @@ vibewatt blocks        recent rate-limit windows
 vibewatt statusline    Claude Code status line: records plan utilization
 vibewatt status        retained local usage and quota snapshot     --json --out
 vibewatt quota         retained current quota snapshot              --json --out
-vibewatt export        archive the store for another machine          --include-titles
+vibewatt export        archive the store for another machine          --out FILE.vwx --include-titles
 vibewatt import        merge a .vwx archive from another machine
 ```
 
@@ -221,7 +264,11 @@ such as `head -n 5` closes, in which case its normal exit status is unchanged.
 Shared flags: `--source {all,claude,claude-code,cowork,codex,copilot,antigravity}`, `--since YYYY-MM-DD|7d|2w|this-month|last-month`, `--days N`,
 `--tz Asia/Tokyo`, `--day-start-hour H`, `--weeks N`, `--session-hours N`,
 `--plan 20`, `--no-sidechains`, `--by-project`, `--mask-projects`, `--no-quota`,
-`--offline`, `--no-color`.
+`--json`, `--out PATH`, `--offline`, `--no-color`.
+
+`--json` (status/quota) prints the versioned snapshot, where the `json` command prints all data.
+`--out PATH` writes that output to a file instead of stdout - the json/csv reports and the
+status/quota snapshots - and names the archive for `export`.
 
 Set `FORCE_COLOR=1` to keep terminal colours when piping output, for example
 `FORCE_COLOR=1 vibewatt | less -R`. A non-empty `NO_COLOR` or `--no-color` still
@@ -310,8 +357,29 @@ Network calls, all optional:
 | `status.claude.com` | nothing | dashboard status banner, cached 5 min | `--offline` |
 | Anthropic Messages API | your `ANTHROPIC_API_KEY` and weekly totals | only when you ask for an AI weekly summary | off by default |
 
-`--mask-projects` replaces project names with `project 1`, `project 2` and so on in
-every view and export.
+### What is masked when you share
+
+The controls are separate mechanisms, and none of them is full anonymisation:
+
+| What you share | Control | Project names | Session titles | Search text | Account | File name |
+|---|---|---|---|---|---|---|
+| CLI output, dashboard | `--mask-projects` | shown as `project 1`, `project 2`, … | kept | kept | kept | your `--out` path |
+| Dashboard PNG | Include project names (off by default) | known names replaced, links and `data-*` dropped | kept | kept | the account name is in the heading | `vibewatt-<view>.png` |
+| Wrapped share card | none | not on the card | not on the card | not on the card | not on the card | `vibewatt-wrapped-<year>.svg` |
+| `vibewatt export` archive | `--include-titles` | kept | dropped unless the flag is given | not included | the account UUID is inside | the path you choose |
+
+For example, with `--mask-projects` a project named `acme-internal` shows as
+`project 1`, but a session titled "Fix acme-internal deploy" and a search for
+`acme` still show the name. Masking changes labels in output, not the stored data.
+
+So inspect before sharing: the PNG keeps the account name and whatever is in the
+search box, and an archive carries project names, session ids and the account
+UUID - it is a transfer between your own machines, not a publication. The
+[privacy notes](#privacy) above say what is stored, and the `export`/`import`
+rows under [Commands](#commands) say how an archive moves.
+
+For a command-by-command walkthrough that turns each call off and says what each
+step proves, see [docs/OFFLINE.md](https://github.com/MMALI3287/vibewatt/blob/master/docs/OFFLINE.md).
 
 ## Caveats
 
