@@ -93,7 +93,8 @@ def test_keep_data_reports_the_retained_path(demo, monkeypatch, capsys):
 
 
 @pytest.mark.skipif(
-    os.name != "nt", reason="only Windows refuses to remove a directory with an open handle"
+    os.name != "nt",
+    reason="only Windows refuses to remove a directory with an open handle",
 )
 def test_an_open_handle_leaves_the_directory_with_a_note(demo, monkeypatch, capsys):
     module, owned, uvicorn = demo
