@@ -160,6 +160,16 @@ test("sessions handles empty results and API errors", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("404");
 });
 
+test("the footer links to the contributing guide", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "About vibewatt" });
+  await expect(nav.getByRole("link", { name: "Contribute" }))
+    .toHaveAttribute("href", "https://github.com/MMALI3287/vibewatt/blob/master/CONTRIBUTING.md");
+  for (const name of ["Source", "Data sources", "Report a problem"]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+});
+
 test("an unknown path explains the miss and recovers with the filters", async ({ page }) => {
   await page.goto("/no-such-page?project=demo&metric=tokens");
   await expect(page.getByRole("heading", { level: 1, name: "Not found" })).toBeVisible();
