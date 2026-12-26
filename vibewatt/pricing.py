@@ -365,8 +365,12 @@ def _fetch_remote(timeout: float = 10.0) -> dict | None:
         # never destroy the previous offline fallback, and a reader sees either
         # the old table or the new one, never half of it.
         with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=path.parent, prefix=path.name + ".",
-            suffix=".tmp", delete=False,
+            "w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=path.name + ".",
+            suffix=".tmp",
+            delete=False,
         ) as fh:
             temporary = fh.name
             json.dump(payload, fh)
