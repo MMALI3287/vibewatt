@@ -46,7 +46,9 @@ def test_future_schema_is_an_actionable_cli_error(future_store, monkeypatch, cap
 
 def test_sessions_limit_is_passed_to_the_store(monkeypatch, capsys):
     seen = []
-    monkeypatch.setattr(store, "sessions", lambda conn, limit=40, **kwargs: seen.append(limit) or [])
+    monkeypatch.setattr(
+        store, "sessions", lambda conn, limit=40, **kwargs: seen.append(limit) or []
+    )
 
     assert cli.main(["sessions", "--offline", "--tz", "utc", "--limit", "7"]) == 1
     assert seen == [7]
