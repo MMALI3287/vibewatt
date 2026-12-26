@@ -35,6 +35,7 @@ export function UsageCharts({ summary, filters }: { summary: Summary; filters: F
       <p className="muted">Use Metric above to switch cost and tokens. Each column is a week, Sunday first. Stronger blue means more usage.</p>
       {!days.length ? <p>No daily usage for these filters.</p> : <>
         <Heatmap days={days} peak={peak} metric={metric} />
+        <p className="muted">Keyboard: with a day focused, Left and Right move a week, Up and Down move a day, and Home and End jump to the first and last day. The Heatmap table below lists every day.</p>
         <p className="muted">{days[0].day} to {days[days.length - 1].day}</p>
         <details><summary>Heatmap table</summary><DataTable rows={days} label="Daily usage" columns={[
           { accessorKey: "day", header: "Day" },
@@ -84,7 +85,7 @@ function Heatmap({ days, peak, metric }: { days: { day: string; value: number }[
   };
   const current = Math.min(active, days.length - 1);
   return <div className="heatmap-wrap">
-    <div className="heatmap" role="grid" aria-label={`Daily ${metric}, one cell per day. Use arrow keys to move between days.`} onKeyDown={move}>
+    <div className="heatmap" role="grid" aria-label={`Daily ${metric}, one cell per day. Use arrow keys to move between days, Home and End for the first and last.`} onKeyDown={move}>
       <div role="row" className="heatmap-row">
         {days.map((row, index) => {
           const level = row.value && peak ? Math.max(1, Math.ceil(5 * (row.value / peak) ** 0.25)) : 0;

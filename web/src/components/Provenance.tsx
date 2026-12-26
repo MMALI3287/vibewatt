@@ -1,4 +1,5 @@
 import type { Summary } from "../api/client";
+import { fmtTimestamp } from "../lib/format";
 
 
 
@@ -21,9 +22,11 @@ export function Provenance({ summary, provenance }: { summary?: Summary; provena
 
   if (!source) return null;
 
+  const asOf = fmtTimestamp(source.as_of);
+
   return <p className="muted provenance">
 
-    Usage: {LABELS[source.usage] ?? source.usage} · Cost: {LABELS[source.cost] ?? source.cost} · {SCOPES[source.scope] ?? source.scope.replaceAll("_", " ")} · {source.as_of ? <>Stored as of <time dateTime={source.as_of}>{source.as_of}</time></> : "Source timestamp unavailable"}
+    Usage: {LABELS[source.usage] ?? source.usage} · Cost: {LABELS[source.cost] ?? source.cost} · {SCOPES[source.scope] ?? source.scope.replaceAll("_", " ")} · {asOf.exact ? <>Stored as of <time dateTime={asOf.exact} title={asOf.exact}>{asOf.display}</time></> : "Source timestamp unavailable"}
 
   </p>;
 

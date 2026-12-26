@@ -10,7 +10,29 @@ export function Phase6Panels() {
 
 function ServiceStatus() {
   const query = useQuery({ queryKey: ["service-status"], queryFn: getServiceStatus, staleTime: 300_000, retry: false });
-  if (!query.data || query.isError || query.isPending) return null;
+  // Optional service: it never blocks the local views and never polls by itself
+  // (no retry, five-minute stale time). The server caches its lookup for five
+  // minutes too, failures included, so a manual check cannot hammer it.
+  const retry = <button type="button" onClick={() => query.refetch()} disabled={query.isFetching}>
+    {query.isFetching ? "Checking…" : "Check again"}
+  </button>;
+  if (query.isPending) return null;
+  if (query.isError) {
+    return <section className="card phase6-status" aria-label="Anthropic service status">
+      <h2>Anthropic service status</h2>
+      <p role="status">Could not check the optional service status. Local usage views are not affected.</p>
+      {retry}
+    </section>;
+  }
+  if (!query.data) {
+    // The API answers null both in offline mode and when the lookup has no
+    // answer, so the text names both instead of guessing.
+    return <section className="card phase6-status" aria-label="Anthropic service status">
+      <h2>Anthropic service status</h2>
+      <p role="status">Service status is unavailable: offline mode may be on, or the status service did not answer. Local usage views are not affected.</p>
+      {retry}
+    </section>;
+  }
   return <section className="card phase6-status" aria-label="Anthropic service status">
     <h2>Anthropic service status</h2><p>{query.data.description}</p>
     <a href={query.data.url} target="_blank" rel="noreferrer">View service status</a>
@@ -37,12 +59,19 @@ function Alerts() {
 
 function WeeklySummary() {
   const result = useMutation({ mutationFn: generateWeeklySummary });
+  const data = result.isSuccess ? result.data : undefined;
   return <details className="card phase6-panel">
     <summary>AI weekly summary</summary>
     <p>Off by default. When enabled in your vibewatt configuration, generating sends aggregate usage to Claude. Prompt text is excluded and project names require a separate opt-in.</p>
+    <p className="muted">The summary covers the seven days ending on the report&apos;s today, using stored local usage only. Page date, project and model filters do not apply.</p>
     <button disabled={result.isPending} onClick={() => result.mutate()}>{result.isPending ? "Generating…" : "Generate weekly summary"}</button>
     {result.isError && <p role="alert">Could not generate summary: {result.error.message}</p>}
-    {result.data && <div role="status"><p>{result.data.detail}</p>{result.data.text && <p className="phase6-copy">{result.data.text}</p>}</div>}
+    {/* Only the latest success is shown: an in-flight or failed run never leaves the previous range on screen. */}
+    {data && <div role="status">
+      {data.start && data.end && <p>Range: {data.start} to {data.end} (seven days ending on the report&apos;s today).</p>}
+      <p>{data.detail}</p>
+      {data.text && <p className="phase6-copy">{data.text}</p>}
+    </div>}
   </details>;
 }
 

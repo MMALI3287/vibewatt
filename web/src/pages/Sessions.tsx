@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { getSession, getSessions, SESSION_PAGE_SIZE, type SessionDetail } from "../api/client";
 import { useFilters } from "../lib/filters";
-import { fmtCompact, fmtPct, fmtUsd } from "../lib/format";
+import { fmtCompact, fmtInt, fmtPct, fmtUsd } from "../lib/format";
 import { UsageSummary } from "../components/UsageSummary";
 import { DataTable } from "../components/DataTable";
 
@@ -36,6 +36,14 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
     return () => observer.disconnect();
   }, [query.hasNextPage, query.isFetching, query.isError, query.fetchNextPage]);
   const rows = query.data?.pages.flat() ?? [];
+  // Clears every list criterion but keeps unrelated settings (metric, year) and
+  // the account, which lives outside the URL. The query key follows the URL, so
+  // the infinite query starts from its first page again.
+  const resetFilters = () => {
+    const next = new URLSearchParams(params);
+    for (const key of ["from", "to", "source", "project", "model", "q"]) next.delete(key);
+    setParams(next);
+  };
   return <>
     {!embedded && <><h1>Sessions</h1><UsageSummary /></>}
     <section className="card" aria-label="Sessions">
@@ -51,7 +59,8 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
       </label>
       {query.isPending && <p role="status">Loading sessions…</p>}
       {query.isError && <p role="alert">Could not load sessions. <button onClick={() => query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()}>Retry</button></p>}
-      {query.isSuccess && !rows.length && <p>No sessions match. Widen the filters or use Sync to import local logs.</p>}
+      {query.isSuccess && !rows.length && <p>No sessions match. Widen the filters or use Sync to import local logs.
+        {" "}<button type="button" onClick={resetFilters}>Reset filters</button></p>}
       {rows.length > 0 && <div className="table-wrap"><table aria-label="Session list">
         <thead><tr><th>Title</th><th>Surface</th><th>Project</th><th>Models</th><th>Started</th><th>Duration</th><th>Tokens</th><th>Cost</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>
@@ -60,7 +69,7 @@ export function Sessions({ embedded }: { embedded?: "project" | "model" }) {
           <td>{row.surface ?? "Unknown"}{row.harvested ? " · harvested" : ""}</td>
           <td>{row.project ?? "Unknown"}</td><td>{row.model ?? "Unknown"}</td>
           <td>{row.started ?? "Unavailable"}</td><td>{duration(row.started, row.ended)}</td>
-          <td>{fmtCompact(row.tokens)}</td><td title={`${row.harvested ? "Cloud-reported" : "Estimated API-equivalent"} · stored as of ${row.provenance?.as_of ?? "unavailable"}`}>{fmtUsd(row.cost)}{row.unpriced_turns ? " + unpriced" : ""}</td>
+          <td aria-label={`${fmtInt(row.tokens)} tokens`}>{fmtCompact(row.tokens)}</td><td title={`${row.harvested ? "Cloud-reported" : "Estimated API-equivalent"} · stored as of ${row.provenance?.as_of ?? "unavailable"}`}>{fmtUsd(row.cost)}{row.unpriced_turns ? " + unpriced" : ""}</td>
         </tr>)}</tbody>
       </table></div>}
       <div ref={sentinel} className="pager">
@@ -114,7 +123,7 @@ function SessionContents({ session: s }: { session: SessionDetail }) {
       <dt>Models</dt><dd>{s.model ?? "Unknown"}</dd>
       <dt>Started</dt><dd>{s.started ?? "Unavailable"}</dd>
       <dt>Duration</dt><dd>{duration(s.started, s.ended)}</dd>
-      <dt>Tokens</dt><dd>{fmtCompact(s.tokens)}</dd>
+      <dt>Tokens</dt><dd>{fmtCompact(s.tokens)} <span className="muted">({fmtInt(s.tokens)} exact)</span></dd>
       <dt>Cost</dt><dd>{fmtUsd(s.cost)}{s.unpriced_turns ? ` + ${s.unpriced_turns} unpriced responses` : ""}</dd>
       <dt>Context usage (latest harvest)</dt><dd>{s.context_used != null && s.context_max ? `${fmtPct(s.context_used / s.context_max)} (${fmtCompact(s.context_used)} / ${fmtCompact(s.context_max)})` : "Unavailable"}</dd>
     </dl>

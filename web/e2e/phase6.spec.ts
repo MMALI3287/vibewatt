@@ -7,10 +7,80 @@ test.beforeEach(async ({ page }) => {
 test("status failure never blocks dashboard and disabled AI summary stays local", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("kpi-responses")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Anthropic service status" })).toHaveCount(0);
+  // A failing optional status stays compact, with a manual check, and never blocks the dashboard.
+  const status = page.getByRole("region", { name: "Anthropic service status" });
+  await expect(status).toContainText("Could not check the optional service status");
+  await expect(status.getByRole("button", { name: "Check again" })).toBeEnabled();
   await page.getByText("AI weekly summary", { exact: true }).click();
   await page.getByRole("button", { name: "Generate weekly summary" }).click();
   await expect(page.getByText("AI summaries are disabled.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Range:", { exact: false })).toHaveCount(0);
+});
+
+test("AI summary shows the returned range and never a stale one", async ({ page }) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let calls = 0;
+  await page.route("**/api/weekly-summary", async route => {
+    calls += 1;
+    if (calls === 1) {
+      return route.fulfill({ json: { status: "unavailable", text: null, detail: "Set ANTHROPIC_API_KEY to generate a summary.", start: null, end: null } });
+    }
+    if (calls === 2) {
+      return route.fulfill({ json: { status: "ok", text: "First text", detail: "First detail", start: "2026-09-10", end: "2026-09-16" } });
+    }
+    if (calls === 3) {
+      await pending;
+      return route.fulfill({ json: { status: "ok", text: "Second text", detail: "Second detail", start: "2026-09-11", end: "2026-09-17" } });
+    }
+    return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+  });
+
+  await page.goto("/");
+  await page.getByText("AI weekly summary", { exact: true }).click();
+  const button = page.getByRole("button", { name: "Generate weekly summary" });
+
+  // Missing key: the server's detail is shown, with no range.
+  await button.click();
+  await expect(page.getByText("Set ANTHROPIC_API_KEY to generate a summary.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Range:", { exact: false })).toHaveCount(0);
+
+  // Success: the returned range is shown.
+  await button.click();
+  await expect(page.getByText("Range: 2026-09-10 to 2026-09-16", { exact: false })).toBeVisible();
+
+  // In flight: the previous range is not presented as the new result.
+  await button.click();
+  await expect(page.getByText("Range: 2026-09-10 to 2026-09-16", { exact: false })).toHaveCount(0);
+  release();
+  await expect(page.getByText("Range: 2026-09-11 to 2026-09-17", { exact: false })).toBeVisible();
+
+  // Failure: the error is shown and the old range is gone.
+  await button.click();
+  await expect(page.getByRole("alert")).toContainText("Could not generate summary");
+  await expect(page.getByText("Range:", { exact: false })).toHaveCount(0);
+});
+
+test("service status retries only when asked", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/status", route => {
+    calls += 1;
+    if (calls === 1) return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+    if (calls === 2) return route.fulfill({ json: null });
+    return route.fulfill({ json: { indicator: "minor", description: "Elevated errors", url: "https://status.claude.com" } });
+  });
+  await page.goto("/");
+  const status = page.getByRole("region", { name: "Anthropic service status" });
+  await expect(status).toContainText("Could not check the optional service status");
+  // No retry on its own: the count only moves with the button.
+  await page.waitForTimeout(500);
+  expect(calls).toBe(1);
+  await status.getByRole("button", { name: "Check again" }).click();
+  await expect(status).toContainText("offline mode may be on");
+  await status.getByRole("button", { name: "Check again" }).click();
+  await expect(status).toContainText("Elevated errors");
+  await expect(status.getByRole("button")).toHaveCount(0);
+  expect(calls).toBe(3);
 });
 
 test("Wrapped year, filters, share card and empty state", async ({ page }) => {
@@ -58,6 +128,43 @@ test("Wrapped year accepts a typed four-digit year", async ({ page }) => {
   await expect(page).toHaveURL(/year=2025/);
   await expect(input).toHaveValue("2025");
   await expect(page.getByText("No project usage this year.")).toBeVisible();
+});
+
+test("Wrapped year clears the override when emptied and keeps invalid drafts", async ({ page }) => {
+  // The server's report year, never the browser clock, decides the fallback.
+  const context = await (await page.request.get("/api/report-context")).json() as { today: string };
+  const currentYear = context.today.slice(0, 4);
+  await page.goto("/wrapped?year=2000&source=claude-code");
+  const input = page.getByLabel("Wrapped year");
+  await expect(input).toHaveValue("2000");
+
+  // An invalid number is never committed, so the draft survives.
+  await input.fill("12");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/year=2000/);
+  await expect(input).toHaveValue("12");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+
+  // Clearing commits on Enter: the year override goes, other filters stay.
+  await input.fill("");
+  await input.press("Enter");
+  await expect(page).not.toHaveURL(/year=/);
+  await expect(page).toHaveURL(/source=claude-code/);
+  await expect(page.getByRole("heading", { name: `${currentYear} Wrapped` })).toBeVisible();
+
+  // Blur commits a valid year.
+  await input.fill("2025");
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(page).toHaveURL(/year=2025/);
+
+  // A draft is not lost when back/forward changes the URL mid-edit.
+  await input.fill("2024");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/wrapped\?source=claude-code$/);
+  await expect(input).toHaveValue("2024");
+  await page.goForward();
+  await expect(page).toHaveURL(/year=2025/);
+  await expect(input).toHaveValue("2024");
 });
 
 test("Overview explains why numbers differ from Claude's Stats", async ({ page }) => {
