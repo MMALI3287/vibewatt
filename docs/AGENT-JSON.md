@@ -119,7 +119,7 @@ def describe(payload: dict) -> None:
         print(f"  usage {usage.get('state')} as of {usage.get('as_of') or 'never synced'}")
         report = usage.get("report") or {}
         unknown = report.get("unknown_models") or []
-        cost = (report.get("total") or {}).get("cost")
+        cost = (report.get("total") or {}).get("cost_usd")
         print(f"  cost: {'incomplete, ' + str(len(unknown)) + ' unpriced models' if unknown else cost}")
 
     quota = payload.get("quota") or {}
@@ -137,4 +137,6 @@ for command in ("status", "quota"):
 ```
 
 With `--out`, the snapshot is written to the file and nothing is printed on
-success; the `output_failed` JSON on stdout (exit 2) is the exception.
+success. If the write fails, the error goes to stdout with exit 2: the
+`output_failed` JSON when `--json` was also passed, otherwise plain text
+(`<command>: <error>`, for example `status: <error>`).
